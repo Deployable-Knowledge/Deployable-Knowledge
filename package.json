@@ -5,6 +5,7 @@
 	"description": "Local-first retrieval-augmented generation workbench.",
 	"license": "MIT",
 	"author": "Deployable Knowledge",
+	"desktopName": "deployable-knowledge.desktop",
 	"type": "module",
 	"main": "electron/main.ts",
 	"imports": {

@@ -51,6 +51,8 @@ linux:
         - x64
   category: Utility
   maintainer: The Deployable Knowledge contributors
+  icon: icons
+  syncDesktopName: true
 
 deb:
   artifactName: ${productName}-${version}-ubuntu-amd64.${ext}

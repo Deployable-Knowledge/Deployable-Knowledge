@@ -39,6 +39,7 @@ export interface AgentTraceItem {
 	id: string;
 	kind: 'reasoning' | 'tool';
 	title: string;
+	target?: string;
 	input?: string;
 	output: string;
 	status?: 'running' | 'complete' | 'error';

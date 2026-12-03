@@ -31,11 +31,12 @@ export function createToolTrace({
 	status: TraceStatus;
 	isError?: boolean;
 }): AgentTraceItem {
+	const hasArguments = Object.keys(readObject(argumentsValue)).length > 0;
 	return {
 		id,
 		kind: 'tool',
-		title: toolTitle(name, argumentsValue, status),
-		input: formatTraceValue(argumentsValue),
+		...toolLabel(name, argumentsValue, status),
+		...(hasArguments ? { input: formatTraceValue(argumentsValue) } : {}),
 		output: toolOutput(name, resultValue, status),
 		status,
 		...(isError ? { isError: true } : {})
@@ -53,41 +54,46 @@ export function legacyToolCallTrace(call: StoredToolCall, index: number): AgentT
 	});
 }
 
-function toolTitle(name: string, argumentsValue: unknown, status: TraceStatus): string {
-	const running = status === 'running';
-	const args = readObject(argumentsValue);
+const toolVerbs: Record<string, [string, string]> = {
+	search: ['Searching', 'Searched'],
+	read_chunks: ['Reading', 'Read'],
+	goals: ['Updating goals', 'Updated goals'],
+	use_skill: ['Loading skill', 'Loaded skill'],
+	get_datetime: ['Checking the date and time', 'Checked the date and time']
+};
 
-	if (name === 'search') {
-		const query = typeof args.query === 'string' ? args.query.trim() : '';
-		if (running) return query ? `Searching ${query}…` : 'Searching documents…';
-		return query ? `Searched ${query}` : 'Searched documents';
-	}
+function toolLabel(
+	name: string,
+	argumentsValue: unknown,
+	status: TraceStatus
+): Pick<AgentTraceItem, 'title' | 'target'> {
+	const [running, done] = toolVerbs[name] ?? ['Running', 'Ran'];
+	const target = toolTarget(name, readObject(argumentsValue));
+	return {
+		title: status === 'running' ? running : done,
+		...(target ? { target } : {})
+	};
+}
 
-	if (name === 'get_datetime') {
-		return running ? 'Checking the date and time…' : 'Checked the date and time';
-	}
+function toolTarget(name: string, args: Record<string, unknown>): string {
+	if (name === 'search') return typeof args.query === 'string' ? args.query.trim() : '';
+	if (name === 'use_skill') return typeof args.name === 'string' ? args.name : '';
+	if (name === 'get_datetime') return '';
 
 	if (name === 'goals') {
 		const goals = Array.isArray(args.goals) ? args.goals : [];
 		const done = goals.filter((goal) => readObject(goal).done === true).length;
-		if (running) return 'Updating goals…';
-		return goals.length ? `Updated goals (${done}/${goals.length} done)` : 'Updated goals';
+		return goals.length ? `${done}/${goals.length} done` : '';
 	}
 
 	if (name === 'read_chunks') {
 		const start = Number(args.start) || 0;
 		const end = Number(args.end) || start;
-		let range = 'document chunks';
-		if (start && end > start) {
-			range = `chunks ${start}–${end}`;
-		} else if (start) {
-			range = `chunk ${start}`;
-		}
-		return running ? `Reading ${range}…` : `Read ${range}`;
+		if (start && end > start) return `chunks ${start}–${end}`;
+		return start ? `chunk ${start}` : '';
 	}
 
-	const label = name.replaceAll('_', ' ');
-	return running ? `Running ${label}…` : `Ran ${label}`;
+	return name.replaceAll('_', ' ');
 }
 
 function toolOutput(name: string, resultValue: unknown, status: TraceStatus): string {

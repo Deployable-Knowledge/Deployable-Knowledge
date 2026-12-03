@@ -1,13 +1,17 @@
 <script lang="ts">
 	import Contrast from '@lucide/svelte/icons/contrast';
+	import Minus from '@lucide/svelte/icons/minus';
 	import Monitor from '@lucide/svelte/icons/monitor';
 	import Moon from '@lucide/svelte/icons/moon';
+	import Plus from '@lucide/svelte/icons/plus';
 	import Sun from '@lucide/svelte/icons/sun';
+	import { ActionIcon } from '#lib/components/app/actions';
 	import { Button } from '#lib/components/ui/button';
 	import * as ButtonGroup from '#lib/components/ui/button-group';
 	import { Label } from '#lib/components/ui/label';
 	import { THEME_COLORS, THEME_MODES, type ThemeColor, type ThemeMode } from '#lib/constants';
-	import { themeStore } from '#lib/stores';
+	import { DesktopWindowService } from '#lib/services';
+	import { desktopWindowStore, themeStore } from '#lib/stores';
 
 	const colorOptions: Record<ThemeColor, { label: string; swatch: string }> = {
 		classic: { label: 'Classic', swatch: 'bg-sky-500' },
@@ -27,26 +31,60 @@
 
 <section class="grid gap-5" aria-label="Appearance">
 	<div class="grid gap-5 lg:grid-cols-[minmax(15rem,0.7fr)_minmax(0,1.3fr)]">
-		<div class="grid content-start gap-2">
-			<Label>Color mode</Label>
-			<ButtonGroup.Root class="w-fit">
-				{#each THEME_MODES as mode (mode)}
-					<Button
-						variant={themeStore.mode === mode ? 'default' : 'outline'}
-						aria-pressed={themeStore.mode === mode}
-						onclick={() => themeStore.setMode(mode)}
-					>
-						{#if mode === 'light'}
-							<Sun />
-						{:else if mode === 'dark'}
-							<Moon />
-						{:else}
-							<Monitor />
-						{/if}
-						{modeLabels[mode]}
-					</Button>
-				{/each}
-			</ButtonGroup.Root>
+		<div class="grid content-start gap-5">
+			<div class="grid content-start gap-2">
+				<Label>Color mode</Label>
+				<ButtonGroup.Root class="w-fit">
+					{#each THEME_MODES as mode (mode)}
+						<Button
+							variant={themeStore.mode === mode ? 'default' : 'outline'}
+							aria-pressed={themeStore.mode === mode}
+							onclick={() => themeStore.setMode(mode)}
+						>
+							{#if mode === 'light'}
+								<Sun />
+							{:else if mode === 'dark'}
+								<Moon />
+							{:else}
+								<Monitor />
+							{/if}
+							{modeLabels[mode]}
+						</Button>
+					{/each}
+				</ButtonGroup.Root>
+			</div>
+
+			{#if desktopWindowStore.available}
+				<div class="grid content-start gap-2">
+					<Label>Zoom</Label>
+					<ButtonGroup.Root class="w-fit">
+						<ActionIcon
+							class="size-8"
+							label="Zoom out (Ctrl+-)"
+							disabled={!desktopWindowStore.zoom.canZoomOut}
+							onclick={() => DesktopWindowService.zoom('out')}
+						>
+							<Minus />
+						</ActionIcon>
+						<ActionIcon
+							class="w-16 tabular-nums"
+							label="Reset to 100% (Ctrl+0)"
+							size="default"
+							onclick={() => DesktopWindowService.zoom('reset')}
+						>
+							{desktopWindowStore.zoom.percent}%
+						</ActionIcon>
+						<ActionIcon
+							class="size-8"
+							label="Zoom in (Ctrl+=)"
+							disabled={!desktopWindowStore.zoom.canZoomIn}
+							onclick={() => DesktopWindowService.zoom('in')}
+						>
+							<Plus />
+						</ActionIcon>
+					</ButtonGroup.Root>
+				</div>
+			{/if}
 		</div>
 
 		<div class="grid gap-2">

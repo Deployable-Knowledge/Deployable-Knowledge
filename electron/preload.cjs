@@ -8,5 +8,10 @@ contextBridge.exposeInMainWorld('desktopWindow', {
 	onMaximizedChange: (listener) => {
 		ipcRenderer.on('window:maximized-changed', (_event, maximized) => listener(maximized));
 	},
-	toggleMaximize: () => ipcRenderer.send('window:toggle-maximize')
+	onZoomChange: (listener) => {
+		ipcRenderer.on('window:zoom-changed', (_event, zoom) => listener(zoom));
+	},
+	getZoom: () => ipcRenderer.invoke('window:get-zoom'),
+	toggleMaximize: () => ipcRenderer.send('window:toggle-maximize'),
+	zoom: (step) => ipcRenderer.send('window:zoom', step)
 });

@@ -29,6 +29,16 @@ const VIEWER_WINDOW_OPTIONS: BrowserWindowConstructorOptions = {
 	autoHideMenuBar: true
 };
 
+const ZOOM_PERCENTS = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200];
+
+type ZoomStep = 'in' | 'out' | 'reset';
+
+type ZoomState = {
+	percent: number;
+	canZoomIn: boolean;
+	canZoomOut: boolean;
+};
+
 type AppServer = {
 	init(options: { env: NodeJS.ProcessEnv }): Promise<void>;
 	respond(request: Request, options: { getClientAddress: () => string }): Promise<Response>;
@@ -169,14 +179,82 @@ function registerWindowControls(): void {
 		'window:is-maximized',
 		(event) => BrowserWindow.fromWebContents(event.sender)?.isMaximized() ?? false
 	);
+
+	ipcMain.handle('window:get-zoom', (event) => zoomState(zoomPercent(event.sender)));
+
+	ipcMain.on('window:zoom', (event, step: ZoomStep) => zoom(event.sender, step));
+}
+
+function zoom(contents: WebContents, step: ZoomStep): void {
+	const current = zoomPercent(contents);
+	const targets: Record<ZoomStep, number | undefined> = {
+		in: ZOOM_PERCENTS.find((percent) => percent > current),
+		out: ZOOM_PERCENTS.findLast((percent) => percent < current),
+		reset: 100
+	};
+	const next = targets[step];
+	if (next === undefined || next === current) return;
+
+	contents.setZoomFactor(next / 100);
+	for (const window of BrowserWindow.getAllWindows()) {
+		window.webContents.send('window:zoom-changed', zoomState(next));
+	}
+}
+
+function zoomPercent(contents: WebContents): number {
+	return Math.round(contents.getZoomFactor() * 100);
+}
+
+function zoomState(percent: number): ZoomState {
+	return {
+		percent,
+		canZoomIn: percent < ZOOM_PERCENTS[ZOOM_PERCENTS.length - 1],
+		canZoomOut: percent > ZOOM_PERCENTS[0]
+	};
 }
 
 function installMenu(): void {
+	const zoomMainWindow = (step: ZoomStep) => {
+		if (mainWindow) zoom(mainWindow.webContents, step);
+	};
+
 	Menu.setApplicationMenu(
 		Menu.buildFromTemplate([
 			{ role: 'fileMenu' },
 			{ role: 'editMenu' },
-			{ role: 'viewMenu' },
+			{
+				label: 'View',
+				submenu: [
+					{ role: 'reload' },
+					{ role: 'forceReload' },
+					{ role: 'toggleDevTools' },
+					{ type: 'separator' },
+					{
+						label: 'Actual Size',
+						accelerator: 'CommandOrControl+0',
+						click: () => zoomMainWindow('reset')
+					},
+					{
+						label: 'Zoom In',
+						accelerator: 'CommandOrControl+=',
+						click: () => zoomMainWindow('in')
+					},
+					{
+						label: 'Zoom In',
+						accelerator: 'CommandOrControl+Plus',
+						visible: false,
+						acceleratorWorksWhenHidden: true,
+						click: () => zoomMainWindow('in')
+					},
+					{
+						label: 'Zoom Out',
+						accelerator: 'CommandOrControl+-',
+						click: () => zoomMainWindow('out')
+					},
+					{ type: 'separator' },
+					{ role: 'togglefullscreen' }
+				]
+			},
 			{ role: 'windowMenu' }
 		])
 	);

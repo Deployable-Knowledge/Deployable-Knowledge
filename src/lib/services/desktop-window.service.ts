@@ -1,4 +1,4 @@
-import type { DesktopWindowBridge } from '#lib/types';
+import type { DesktopWindowBridge, DesktopZoom, ZoomStep } from '#lib/types';
 
 export class DesktopWindowService {
 	static get available(): boolean {
@@ -21,8 +21,20 @@ export class DesktopWindowService {
 		bridge().onMaximizedChange(listener);
 	}
 
+	static getZoom(): Promise<DesktopZoom> {
+		return bridge().getZoom();
+	}
+
+	static onZoomChange(listener: (zoom: DesktopZoom) => void): void {
+		bridge().onZoomChange(listener);
+	}
+
 	static toggleMaximize(): void {
 		bridge().toggleMaximize();
+	}
+
+	static zoom(step: ZoomStep): void {
+		bridge().zoom(step);
 	}
 }
 

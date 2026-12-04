@@ -6,4 +6,5 @@ export { default as ChatMessageToolbar } from './ChatMessageToolbar.svelte';
 export { default as ChatStreamingIndicator } from './ChatStreamingIndicator.svelte';
 export { default as ChatWindow } from './ChatWindow.svelte';
 export * from './ChatMessageContext';
+export * from './ChatCitations';
 export * from './chat-message';

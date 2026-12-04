@@ -29,3 +29,4 @@ app.db-*
 /documents/
 /logs/
 .cache/
+/.corpus/

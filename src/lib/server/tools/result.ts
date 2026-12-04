@@ -1,12 +1,8 @@
-import { randomUUID } from 'node:crypto';
-
-import type { SourceArtifact, ToolOutput } from '#lib/types';
 import type { ToolExecutionResult } from './types';
 
 export function createToolResult<TData>(
 	data: TData,
 	options: {
-		outputs?: ToolOutput[];
 		isError?: boolean;
 		content?: string;
 	} = {}
@@ -14,15 +10,6 @@ export function createToolResult<TData>(
 	return {
 		content: options.content ?? JSON.stringify(data),
 		data,
-		...(options.outputs?.length ? { outputs: options.outputs } : {}),
 		...(options.isError ? { isError: true } : {})
-	};
-}
-
-export function sourceOutput(source: SourceArtifact): ToolOutput {
-	return {
-		id: source.chunkId ?? randomUUID(),
-		type: 'source',
-		data: source
 	};
 }

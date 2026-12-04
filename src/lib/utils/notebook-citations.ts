@@ -1,5 +1,6 @@
-import { APP_PREVIEW } from '#lib/constants';
-import type { NotebookSourceItem } from '#lib/types';
+import { APP_PREVIEW, documentViewerHref } from '#lib/constants';
+import type { DocumentSource, NotebookSourceItem } from '#lib/types';
+import { describeDocumentLocation } from './document-location';
 
 export interface CitationLink {
 	label: string;
@@ -12,6 +13,7 @@ export interface CitationSpacing {
 }
 
 const CITATIONS_HEADING = '## Citations';
+const REFERENCES_HEADING = '## References';
 const TABLE_HEADER_ROWS = ['| Source | Page |', '| --- | ---: |'];
 const TABLE_HEADER = /^\|\s*Source\s*\|\s*Page\s*\|$/;
 const TABLE_ROW = /^\|.*\|$/;
@@ -56,8 +58,25 @@ export function insertNotebookCitationsTable(
 	return [before, block, after].filter(Boolean).join('\n\n');
 }
 
+export function appendNotebookReferences(
+	text: string,
+	citations: readonly DocumentSource[]
+): string {
+	if (!citations.length) return text;
+	const entries = citations.map((citation) => {
+		const href = documentViewerHref(citation.sourceType, citation.documentId, citation);
+		const location = describeDocumentLocation(citation.sourceType, citation.pageIndex);
+		return `- [${sourceLabel(citation.title)}](${href}) — ${location}`;
+	});
+	return [text.trimEnd(), REFERENCES_HEADING, entries.join('\n')].join('\n\n');
+}
+
 export function notebookSourceHeading(title: string, href: string, location: string): string {
-	return `**[${escapeLabel(title.trim() || 'Source')}](${href})** — ${location}`;
+	return `**[${sourceLabel(title)}](${href})** — ${location}`;
+}
+
+function sourceLabel(title: string): string {
+	return escapeLabel(title.trim() || 'Source');
 }
 
 function tableRow(source: NotebookSourceItem): string {

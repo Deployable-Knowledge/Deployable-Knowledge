@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Streamdown } from 'svelte-streamdown';
 	import type { AgentTraceItem } from '#lib/types';
-	import { ChatMessageContext } from './ChatMessageContext';
+	import { AgentTrace } from './ChatMessageContext';
 
 	interface Props {
 		error?: string;
@@ -14,7 +14,7 @@
 </script>
 
 <article class="w-full self-start py-2 text-sm" aria-live="polite">
-	<ChatMessageContext {trace} />
+	<AgentTrace {trace} />
 	{#if !streamedText && !trace.some((item) => item.status === 'running')}
 		<div class="flex items-center gap-2 text-xs text-muted-foreground" role="status">
 			<span class="flex gap-1" aria-hidden="true"

@@ -26,6 +26,14 @@ export function compactText(value: unknown, maximumLength: number): string {
 	return `${compact.slice(0, maximumLength).trimEnd()}...`;
 }
 
+export function parseJson(value: string): unknown {
+	try {
+		return value ? JSON.parse(value) : {};
+	} catch {
+		return value;
+	}
+}
+
 export function toJsonValue(value: unknown, maximumLength = 32_000): unknown {
 	if (value === undefined) return null;
 

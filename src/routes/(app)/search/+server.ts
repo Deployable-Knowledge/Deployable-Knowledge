@@ -1,6 +1,6 @@
 import { DEFAULT_ASSISTANT_CONFIG } from '#lib/constants';
 import { createLogger } from '#lib/server/logging';
-import { toolRegistry } from '#lib/server/tools';
+import { readObject, toolRegistry } from '#lib/server/tools';
 import type { RequestHandler } from './$types';
 
 const log = createLogger('search');
@@ -33,9 +33,10 @@ export const GET: RequestHandler = async ({ url }) => {
 		return Response.json(JSON.parse(result.content), { status: 400 });
 	}
 
+	const { hybrid } = readObject(result.data);
 	log.info('Search completed', {
 		durationMs: Date.now() - started,
-		resultCount: result.outputs?.length ?? 0,
+		resultCount: Array.isArray(hybrid) ? hybrid.length : 0,
 		searchMode: 'all'
 	});
 	return Response.json(result.data);

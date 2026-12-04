@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 
-import type { ChatHistoryItem, ChatModelFunctions } from 'node-llama-cpp';
+import type { ChatHistoryItem, ChatModelFunctions, GbnfJsonSchema } from 'node-llama-cpp';
 
 import { generateToolCallId } from '../endpoint';
 import {
@@ -8,7 +8,9 @@ import {
 	type ProviderChatMessage,
 	type ProviderChatOptions,
 	type ProviderProgress,
-	type ProviderReply
+	type ProviderReply,
+	type ProviderToolCallOptions,
+	type ProviderToolDefinition
 } from '../provider';
 import { Collector } from '../stream';
 import { listLocalModelFiles, resolveLocalModelPath, withChat } from './runtime';
@@ -23,12 +25,7 @@ export class LlamaCpp extends Provider {
 		options: ProviderChatOptions,
 		onProgress: (progress: ProviderProgress) => void
 	): Promise<ProviderReply> {
-		const modelPath = resolveLocalModelPath(model);
-
-		if (!existsSync(modelPath)) {
-			throw new Error(`Local model "${model}" is not downloaded.`);
-		}
-
+		const modelPath = downloadedModelPath(model);
 		const budget = options.reasoningBudget;
 		const thoughtTokens = budget !== undefined && budget < 0 ? Infinity : budget;
 		const functions =
@@ -43,8 +40,7 @@ export class LlamaCpp extends Provider {
 
 		const { functionCalls = [] } = await withChat(
 			modelPath,
-			options.gpuMode ?? 'auto',
-			options.signal,
+			{ gpu: options.gpuMode ?? 'auto', thinking: thoughtTokens !== 0, signal: options.signal },
 			(chat) =>
 				chat.generateResponse(toChatHistory(messages), {
 					functions,
@@ -71,9 +67,40 @@ export class LlamaCpp extends Provider {
 		return collector.finish();
 	}
 
+	override callTool(
+		model: string,
+		messages: ProviderChatMessage[],
+		tool: ProviderToolDefinition,
+		options: ProviderToolCallOptions
+	): Promise<unknown> {
+		return withChat(
+			downloadedModelPath(model),
+			{ gpu: options.gpuMode ?? 'auto', thinking: false, signal: options.signal },
+			async (chat) => {
+				const grammar = await chat.model.llama.createGrammarForJsonSchema<GbnfJsonSchema>(
+					tool.function.parameters as GbnfJsonSchema
+				);
+				const { response } = await chat.generateResponse(toChatHistory(messages), {
+					grammar,
+					maxTokens: options.maxTokens,
+					temperature: options.temperature,
+					topK: options.topK,
+					signal: options.signal
+				});
+				return grammar.parse(response);
+			}
+		);
+	}
+
 	override async models(): Promise<string[]> {
 		return listLocalModelFiles();
 	}
+}
+
+function downloadedModelPath(model: string): string {
+	const modelPath = resolveLocalModelPath(model);
+	if (!existsSync(modelPath)) throw new Error(`Local model "${model}" is not downloaded.`);
+	return modelPath;
 }
 
 function toChatHistory(messages: ProviderChatMessage[]): ChatHistoryItem[] {

@@ -13,10 +13,11 @@
 	import { SKILL_EMPTY_REQUEST } from '#lib/constants';
 	import { ChatContextMode } from '#lib/enums';
 	import type { ApiChatMessageRequest, SessionMessage } from '#lib/types';
+	import { appendNotebookReferences } from '#lib/utils/notebook-citations';
 	import ChatForm from './ChatForm.svelte';
 	import ChatGoalsBar from './ChatGoalsBar.svelte';
 	import ChatMessageList from './ChatMessageList.svelte';
-	import { sourceChunkIds } from './chat-message';
+	import { messageMetadata } from './chat-message';
 	import { resolveSkillInvocation } from './chat-skill-command';
 
 	interface Props {
@@ -141,8 +142,11 @@
 	async function sendToNotebook(message: SessionMessage): Promise<void> {
 		try {
 			await notebooksStore.load();
-			await notebooksStore.appendToActivePage(message.content);
-			const chunkIds = sourceChunkIds(message);
+			const references = messageMetadata(message).citations ?? [];
+			await notebooksStore.appendToActivePage(
+				appendNotebookReferences(message.content, references)
+			);
+			const chunkIds = references.map(({ chunkId }) => chunkId);
 			await notebooksStore.addSources(chunkIds);
 			toast.success(
 				chunkIds.length

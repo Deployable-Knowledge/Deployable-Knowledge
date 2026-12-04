@@ -3,8 +3,9 @@
 	import { MarkdownContent } from '#lib/components/app/content';
 	import { Badge } from '#lib/components/ui/badge';
 	import type { SessionMessage } from '#lib/types';
+	import { AgentTrace } from './ChatMessageContext';
+	import { CitationReferences } from './ChatCitations';
 	import ChatMessageToolbar from './ChatMessageToolbar.svelte';
-	import { ChatMessageContext } from './ChatMessageContext';
 	import { messageMetadata, messageSkill, messageTrace } from './chat-message';
 
 	interface Props {
@@ -28,12 +29,12 @@
 	]}
 >
 	{#if message.role === 'assistant'}
-		<ChatMessageContext {trace} />
+		<AgentTrace {trace} />
 		<MarkdownContent content={message.content} />
-		<ChatMessageContext outputs={metadata.outputs ?? []} {onSaveChunk} />
+		<CitationReferences citations={metadata.citations ?? []} {onSaveChunk} />
 		<ChatMessageToolbar
 			agent={metadata.agent}
-			contextCount={metadata.outputs?.length ?? 0}
+			content={message.content}
 			{trace}
 			{onSendToNotebook}
 		/>

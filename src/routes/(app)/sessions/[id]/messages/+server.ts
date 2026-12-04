@@ -11,6 +11,7 @@ import type {
 	ApiChatMessageRequest,
 	ApiChatStreamEvent,
 	ApiNotebookChatMessageRequest,
+	AssistantMessageMetadata,
 	AssistantProfile,
 	UserMessageMetadata
 } from '#lib/types';
@@ -34,6 +35,7 @@ import {
 	SkillsRepository
 } from '#lib/server/repositories';
 import { toolRegistry } from '#lib/server/tools';
+import { CitationSelector } from '#lib/server/tools/citations';
 import { readGoals } from '#lib/server/tools/goals';
 import type { ToolExecutionContext } from '#lib/server/tools/types';
 import { ndjsonTaskResponse } from '#lib/server/utils/ndjson-response';
@@ -93,23 +95,6 @@ export const POST: RequestHandler = async ({ params, request }) => {
 		Object.values(RetrievalMode).find((mode) => mode === profile?.retrievalMode) ??
 		DEFAULT_ASSISTANT_CONFIG.retrievalMode;
 
-	const ragScope = body.conversational
-		? { ragTopK: profile?.ragTopK ?? DEFAULT_ASSISTANT_CONFIG.ragTopK }
-		: { ragTopK: body.rag_top_k, documentIds: body.document_ids };
-	const toolContext: ToolExecutionContext = {
-		retrievalMode,
-		includeLocalOnly,
-		skills: skillCatalog,
-		...ragScope
-	};
-
-	if (includeLocalOnly && (await DocumentsRepository.hasLocalOnly(toolContext.documentIds))) {
-		await SessionsRepository.markLocalOnly(params.id);
-	}
-
-	const autoSearchEnabled =
-		!body.conversational && body.search_enabled !== false && !toolNames.includes('search');
-
 	const abortController = new AbortController();
 	const options: ProviderChatOptions = {
 		temperature: body.temperature,
@@ -123,6 +108,31 @@ export const POST: RequestHandler = async ({ params, request }) => {
 		signal: abortController.signal
 	};
 
+	const ragScope = body.conversational
+		? { ragTopK: profile?.ragTopK ?? DEFAULT_ASSISTANT_CONFIG.ragTopK }
+		: { ragTopK: body.rag_top_k, documentIds: body.document_ids };
+	const citations = new CitationSelector({
+		provider,
+		model: modelId,
+		question: message,
+		options,
+		includeLocalOnly
+	});
+	const toolContext: ToolExecutionContext = {
+		retrievalMode,
+		includeLocalOnly,
+		skills: skillCatalog,
+		citations,
+		...ragScope
+	};
+
+	if (includeLocalOnly && (await DocumentsRepository.hasLocalOnly(toolContext.documentIds))) {
+		await SessionsRepository.markLocalOnly(params.id);
+	}
+
+	const autoSearchEnabled =
+		!body.conversational && body.search_enabled !== false && !toolNames.includes('search');
+
 	const userMetadata: UserMessageMetadata | null = skill
 		? { skill: { id: skill.id, name: skill.name } }
 		: null;
@@ -132,7 +142,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 	let persistence: Promise<boolean> | undefined;
 	// Runs at most once: either when the answer completes or, if the client
 	// disconnects first, with whatever text had streamed by then.
-	const persistTurn = (assistantContent: string, metadata: unknown) =>
+	const persistTurn = (assistantContent: string, metadata: AssistantMessageMetadata | null) =>
 		(persistence ??= SessionsRepository.appendTurn({
 			sessionId: params.id,
 			userMessage: message,
@@ -191,8 +201,8 @@ export const POST: RequestHandler = async ({ params, request }) => {
 		});
 		abortController.signal.throwIfAborted();
 
+		const references = citations.selected;
 		const trace = [...(autoSearch?.trace ?? []), ...result.trace];
-		const outputs = [...(autoSearch?.outputs ?? []), ...result.outputs];
 		const toolCalls = trace.filter((item) => item.kind === 'tool').length;
 		const saved = await persistTurn(result.content, {
 			agent: {
@@ -202,7 +212,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 				toolTurns: result.toolTurns,
 				trace
 			},
-			...(outputs.length ? { outputs } : {})
+			...(references.length ? { citations: references } : {})
 		});
 
 		send({ type: 'complete', modelTurns: result.modelTurns, toolCalls, saved });
@@ -212,7 +222,8 @@ export const POST: RequestHandler = async ({ params, request }) => {
 			modelTurns: result.modelTurns,
 			provider: providerId,
 			toolCalls,
-			toolTurns: result.toolTurns
+			toolTurns: result.toolTurns,
+			citations: references.length
 		});
 
 		if (!shouldGenerateTitle || !saved || abortController.signal.aborted) return;

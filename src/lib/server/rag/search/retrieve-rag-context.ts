@@ -6,6 +6,7 @@ import type { ScoredSearchMatch, SearchChunkType, SearchMatchBase } from './sear
 import { DEFAULT_ASSISTANT_CONFIG, RAG_CHUNK_CHARACTER_LIMIT } from '#lib/constants';
 import { RetrievalMode } from '#lib/enums';
 import { compactText } from '#lib/server/utils/values';
+import type { DocumentSource } from '#lib/types';
 
 const MAX_PREVIEW_CHARS = 200;
 const ENV_RETRIEVAL_MODES: readonly RetrievalMode[] = [RetrievalMode.BM25, RetrievalMode.SEMANTIC];
@@ -61,19 +62,7 @@ function filterByConfidence(
 	return matches.filter(({ score }) => score >= thresholds[confidence]);
 }
 
-export type RagSource = {
-	title: string;
-	description: string;
-	documentId: string;
-	chunkId: string;
-	sourceType: SearchMatchBase['sourceType'];
-	pageIndex: number;
-	chunkIndex: number;
-	position?: number;
-	totalChunks?: number;
-};
-
-export function describeChunkLocation(
+function describeChunkLocation(
 	sourceType: SearchMatchBase['sourceType'],
 	pageIndex: number,
 	preview: string
@@ -86,7 +75,7 @@ export function describeChunkLocation(
 export type RagContextResult = {
 	mode: RagRetrievalMode;
 	contextBlock: string;
-	sources: RagSource[];
+	sources: DocumentSource[];
 };
 
 function formatContext(matches: SearchMatchBase[]) {
@@ -105,7 +94,7 @@ function formatContext(matches: SearchMatchBase[]) {
 export function buildSources(
 	matches: SearchMatchBase[],
 	positions?: Map<string, ChunkPosition>
-): RagSource[] {
+): DocumentSource[] {
 	return matches.map((match) => {
 		const preview = compactText(match.content, MAX_PREVIEW_CHARS);
 		const chunkPosition = positions?.get(match.chunkId);

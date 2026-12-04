@@ -3,7 +3,8 @@ import { and, eq, inArray } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import { DEFAULT_ASSISTANT_CONFIG } from '#lib/constants';
 import { db } from '../../database/database';
-import { documentChunks, documents } from '../../database/schema';
+import { documents } from '../../database/schema';
+import { ChunksRepository } from '../../repositories/chunks.repository';
 import { embedTexts, getActiveEmbedding } from '../embedding-model';
 import { getVectorIndex } from './vector-index';
 import {
@@ -89,21 +90,10 @@ export async function searchSemantic(options: SearchOptionsBase): Promise<Semant
 	}
 
 	const winnerIds = top.map(({ row }) => index.chunkIds[row]);
-	const winnerRows = await db
-		.select({
-			chunkId: documentChunks.id,
-			documentId: documentChunks.documentId,
-			sourcePath: documents.sourcePath,
-			sourceTitle: documents.title,
-			sourceType: documents.sourceType,
-			pageIndex: documentChunks.pageIndex,
-			chunkIndex: documentChunks.chunkIndex,
-			chunkType: documentChunks.chunkType,
-			content: documentChunks.content
-		})
-		.from(documentChunks)
-		.innerJoin(documents, eq(documents.id, documentChunks.documentId))
-		.where(inArray(documentChunks.id, winnerIds));
+	const winnerRows = await ChunksRepository.findSearchMatches(
+		winnerIds,
+		options.includeLocalOnly ?? false
+	);
 	const rowsByChunkId = new Map(winnerRows.map((row) => [row.chunkId, row]));
 
 	const results: SemanticSearchMatch[] = [];

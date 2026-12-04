@@ -6,25 +6,17 @@ export interface AgentGoal {
 	answer?: string;
 }
 
-export interface SourceArtifact {
-	url?: string;
-	title?: string;
-	description?: string;
-	documentId?: string;
-	chunkId?: string;
-	sourceType?: Document['sourceType'];
-	pageIndex?: number;
-	chunkIndex?: number;
+export interface DocumentSource {
+	title: string;
+	description: string;
+	documentId: string;
+	chunkId: string;
+	sourceType: Document['sourceType'];
+	pageIndex: number;
+	chunkIndex: number;
 	position?: number;
 	totalChunks?: number;
 }
-
-export type ToolOutput = { id: string; type: 'source'; data: SourceArtifact };
-
-export type AgentOutput = ToolOutput & {
-	toolCallId: string;
-	toolName: string;
-};
 
 export interface StoredToolCall {
 	id?: string;
@@ -57,7 +49,7 @@ export interface StoredAgentRun {
 
 export interface AssistantMessageMetadata {
 	agent?: StoredAgentRun;
-	outputs?: AgentOutput[];
+	citations?: DocumentSource[];
 }
 
 export interface UserMessageMetadata {

@@ -22,10 +22,12 @@
 		aria-expanded={open}
 		onclick={() => (open = !open)}
 	>
-		<span class="shrink-0">{item.title}</span>
-		{#if item.target}
-			<span class="truncate font-mono text-[0.7rem]">{item.target}</span>
-		{/if}
+		<span class="flex min-w-0 items-baseline gap-1.5">
+			<span class="shrink-0">{item.title}</span>
+			{#if item.target}
+				<span class="truncate font-mono text-[0.7rem]">{item.target}</span>
+			{/if}
+		</span>
 		{#if item.status === 'running'}
 			<LoaderCircle class="size-3 shrink-0 animate-spin text-primary" aria-hidden="true" />
 		{:else if failed}

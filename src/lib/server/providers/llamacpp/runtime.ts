@@ -6,6 +6,7 @@ import type {
 	Llama,
 	LlamaChat,
 	LlamaContext,
+	LlamaContextSequence,
 	LlamaModel,
 	LlamaOptions,
 	ModelDownloader
@@ -146,6 +147,7 @@ type Runtime = {
 	model: LlamaModel;
 	context: LlamaContext;
 	chat: LlamaChat;
+	thinking: boolean;
 	modelPath: string;
 	gpu: LlamaGpuMode;
 };
@@ -166,14 +168,47 @@ async function disposeRuntimeUnlocked(): Promise<void> {
 	await model.dispose();
 }
 
-async function getRuntime(modelPath: string, gpu: LlamaGpuMode): Promise<Runtime> {
+async function getChat(
+	modelPath: string,
+	gpu: LlamaGpuMode,
+	thinking: boolean
+): Promise<LlamaChat> {
+	const runtime = await getRuntime(modelPath, gpu, thinking);
+	if (runtime.thinking !== thinking) {
+		const sequence = runtime.chat.sequence;
+		runtime.chat.dispose();
+		runtime.chat = await createChat(runtime.model, sequence, thinking);
+		runtime.thinking = thinking;
+	}
+	return runtime.chat;
+}
+
+async function createChat(
+	model: LlamaModel,
+	sequence: LlamaContextSequence,
+	thinking: boolean
+): Promise<LlamaChat> {
+	const { LlamaChat, resolveChatWrapper } = await loadNlc();
+	return new LlamaChat({
+		contextSequence: sequence,
+		chatWrapper: resolveChatWrapper(model, {
+			customWrapperSettings: { gemma4: { reasoning: thinking } }
+		}),
+		autoDisposeSequence: false
+	});
+}
+
+async function getRuntime(
+	modelPath: string,
+	gpu: LlamaGpuMode,
+	thinking: boolean
+): Promise<Runtime> {
 	if (state.runtime?.modelPath === modelPath && state.runtime.gpu === gpu) {
 		return state.runtime;
 	}
 
 	await disposeRuntimeUnlocked();
 
-	const { LlamaChat } = await loadNlc();
 	const llama = await getLlamaFor(gpu);
 	const model = await llama.loadModel({ modelPath });
 	const context = await model.createContext({ contextSize: 'auto' });
@@ -183,26 +218,22 @@ async function getRuntime(modelPath: string, gpu: LlamaGpuMode): Promise<Runtime
 		model: basename(modelPath),
 		trainContextTokens: model.trainContextSize
 	});
-	const chat = new LlamaChat({
-		contextSequence: context.getSequence(),
-		autoDisposeSequence: false
-	});
+	const chat = await createChat(model, context.getSequence(), thinking);
 
-	state.runtime = { model, context, chat, modelPath, gpu };
+	state.runtime = { model, context, chat, thinking, modelPath, gpu };
 
 	return state.runtime;
 }
 
 export function withChat<T>(
 	modelPath: string,
-	gpu: LlamaGpuMode,
-	signal: AbortSignal | undefined,
+	{ gpu, thinking, signal }: { gpu: LlamaGpuMode; thinking: boolean; signal?: AbortSignal },
 	run: (chat: LlamaChat) => Promise<T>
 ): Promise<T> {
 	return withLock(async () => {
 		signal?.throwIfAborted();
 		try {
-			return await run((await getRuntime(modelPath, gpu)).chat);
+			return await run(await getChat(modelPath, gpu, thinking));
 		} catch (error) {
 			if (!signal?.aborted) await resetRuntimeUnlocked();
 			throw error;

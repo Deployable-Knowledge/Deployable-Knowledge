@@ -6,9 +6,6 @@ import type {
 } from '../providers/provider';
 import type { ToolExecutionResult } from '../tools/types';
 
-// Dev-only terminal logging for the agent loop. Every exported function is a
-// no-op outside `vite dev`, so callers never need to guard.
-
 const TOOL_RESULT_PREVIEW_LIMIT = 1_500;
 const RULE = '─'.repeat(72);
 
@@ -100,8 +97,7 @@ export function logToolExecutionResult(name: string, result: ToolExecutionResult
 	const status = result.isError
 		? paint(`✗ tool ${name} failed`, [ansi.bold, ansi.red])
 		: paint(`✓ tool ${name}`, [ansi.bold, ansi.green]);
-	const outputCount = result.outputs?.length ?? 0;
-	const stats = `· ${result.content.length} chars${outputCount ? ` · ${outputCount} outputs` : ''}`;
+	const stats = `· ${result.content.length} chars`;
 	write(` ${status} ${paint(stats, [ansi.dim])}\n`);
 	if (result.content) writeIndented(previewText(result.content));
 }

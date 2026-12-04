@@ -1,4 +1,5 @@
 import { reasoningEffortForBudget, type ReasoningEffort } from '#lib/constants';
+import { parseJson } from '#lib/server/utils/values';
 import type { LlamaGpuMode } from '#lib/types';
 
 export type ProviderChatOptions = {
@@ -10,6 +11,11 @@ export type ProviderChatOptions = {
 	tools?: ProviderToolDefinition[];
 	signal?: AbortSignal;
 };
+
+export type ProviderToolCallOptions = Pick<
+	ProviderChatOptions,
+	'temperature' | 'topK' | 'maxTokens' | 'gpuMode' | 'signal'
+>;
 
 export type ProviderToolDefinition = {
 	type: 'function';
@@ -61,6 +67,23 @@ export abstract class Provider {
 		options: ProviderChatOptions,
 		onProgress: (progress: ProviderProgress) => void
 	): Promise<ProviderReply>;
+
+	async callTool(
+		model: string,
+		messages: ProviderChatMessage[],
+		tool: ProviderToolDefinition,
+		options: ProviderToolCallOptions
+	): Promise<unknown> {
+		const reply = await this.complete(
+			model,
+			messages,
+			{ ...options, tools: [tool] },
+			() => undefined
+		);
+		const call = reply.toolCalls.find(({ function: fn }) => fn.name === tool.function.name);
+		if (!call) throw new Error(`The model did not call ${tool.function.name}.`);
+		return parseJson(call.function.arguments);
+	}
 
 	abstract models(): Promise<string[]>;
 }

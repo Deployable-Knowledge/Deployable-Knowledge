@@ -1,13 +1,11 @@
 import type { AgentTool } from './types';
-import { createToolResult, sourceOutput } from './result';
+import { createToolResult } from './result';
 import { clampInteger, clampText, compactText, readObject } from '../utils/values';
-import { ChunksRepository, type ChunkWindow } from '../repositories/chunks.repository';
-import { describeChunkLocation } from '../rag/search/retrieve-rag-context';
+import { ChunksRepository } from '../repositories/chunks.repository';
 import { RAG_CHUNK_CHARACTER_LIMIT } from '#lib/constants';
 
 const MAX_WINDOW_CHUNKS = 8;
 const DEFAULT_WINDOW_CHUNKS = 4;
-const MAX_PREVIEW_CHARS = 200;
 
 type ReadChunksData = {
 	documentId: string;
@@ -23,24 +21,6 @@ type ReadChunksData = {
 	}[];
 	note: string;
 };
-
-function buildChunkSources(window: ChunkWindow) {
-	return window.chunks.map((chunk) => {
-		const preview = compactText(chunk.content, MAX_PREVIEW_CHARS);
-
-		return {
-			title: window.document.title,
-			description: describeChunkLocation(window.document.sourceType, chunk.pageIndex, preview),
-			documentId: window.document.id,
-			chunkId: chunk.chunkId,
-			sourceType: window.document.sourceType,
-			pageIndex: chunk.pageIndex,
-			chunkIndex: chunk.chunkIndex,
-			position: chunk.position,
-			totalChunks: window.totalChunks
-		};
-	});
-}
 
 export const readChunksTool: AgentTool<ReadChunksData> = {
 	id: 'read_chunks',
@@ -127,8 +107,7 @@ export const readChunksTool: AgentTool<ReadChunksData> = {
 			note: 'positions run 1..totalChunks in reading order'
 		};
 
-		return createToolResult(data, {
-			outputs: buildChunkSources(window).map(sourceOutput)
-		});
+		await context.citations?.select(window.chunks.map(({ chunkId }) => chunkId));
+		return createToolResult(data);
 	}
 };

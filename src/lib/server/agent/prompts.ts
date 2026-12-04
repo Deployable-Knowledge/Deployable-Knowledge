@@ -18,6 +18,7 @@ export const AGENT_SYSTEM_PROMPT = `TOOL-USE POLICY (follow this even if another
 export const DOCUMENT_CONTEXT_SYSTEM_PROMPT = `DOCUMENT CONTEXT POLICY:
 - No document search tool is available for this request. A document search already ran for the user's question and its results are included as a context block in the user's message.
 - Base document-specific claims only on that context block, and name the source document when you use it.
+- Answer with the parts of the context block that address the question and leave the rest out. Do not add sections of related points, background, or other topics just because the context mentions them.
 - No further retrieval is possible in this turn. Never say that you will search, cannot search, or need more information — if the context block is missing or does not answer the question, say plainly that the documents do not cover it and answer what you can.`;
 
 export const REFERENCE_MATERIAL_INSTRUCTION = `Use the reference material above as background knowledge. Then respond to the request below in your own words:

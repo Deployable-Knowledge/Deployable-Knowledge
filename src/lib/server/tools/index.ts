@@ -16,7 +16,6 @@ export const toolRegistry = new ToolRegistry([
 ]);
 
 export { ToolRegistry } from './registry';
-export { createToolResult, sourceOutput } from './result';
+export { createToolResult } from './result';
 export { clampInteger, clampText, compactText, readObject, toJsonValue } from '../utils/values';
 export type { AgentTool, ToolExecutionContext, ToolExecutionResult } from './types';
-export type { AgentOutput, ToolOutput } from '#lib/types';

@@ -6,7 +6,7 @@ import type {
 } from '../providers/provider';
 import { toolRegistry } from '../tools';
 import type { ToolExecutionContext, ToolExecutionResult } from '../tools/types';
-import type { AgentOutput, AgentProgressEvent, AgentTraceItem } from '#lib/types';
+import type { AgentProgressEvent, AgentTraceItem } from '#lib/types';
 import { createReasoningTrace, createToolTrace } from '#lib/utils/agent-trace';
 import {
 	AGENT_MAX_TURNS_MIN,
@@ -14,7 +14,7 @@ import {
 	DEFAULT_ASSISTANT_CONFIG,
 	ESTIMATED_CHARACTERS_PER_TOKEN
 } from '#lib/constants';
-import { readObject } from '../utils/values';
+import { parseJson, readObject } from '../utils/values';
 import { createGoalNudger, unfinishedGoals } from '../tools/goals';
 import {
 	logAgentComplete,
@@ -33,7 +33,6 @@ export type AgentRunResult = {
 	content: string;
 	modelTurns: number;
 	toolTurns: number;
-	outputs: AgentOutput[];
 	trace: AgentTraceItem[];
 };
 
@@ -74,7 +73,6 @@ export async function runAgent({
 	const budgetChars = transcriptBudgetChars(chatOptions);
 	const compactExemptTools = toolRegistry.compactExemptIds();
 	const nudgeGoals = createGoalNudger();
-	const outputs = new Map<string, AgentOutput>();
 	const trace: AgentTraceItem[] = [];
 	let modelTurns = 0;
 	let toolTurns = 0;
@@ -146,7 +144,6 @@ export async function runAgent({
 				chatOptions.signal?.throwIfAborted();
 				const run = await executeToolCall(call, toolContext, onProgress);
 				trace.push(run.trace);
-				for (const output of run.outputs) outputs.set(`${output.type}:${output.id}`, output);
 				transcript.push({
 					role: 'tool',
 					content: run.result.content,
@@ -193,7 +190,7 @@ export async function runAgent({
 		}
 
 		logAgentComplete({ modelTurns, toolTurns });
-		return { content, modelTurns, toolTurns, outputs: [...outputs.values()], trace };
+		return { content, modelTurns, toolTurns, trace };
 	}
 }
 
@@ -201,7 +198,7 @@ export async function executeToolCall(
 	call: ProviderToolCall,
 	context: ToolExecutionContext,
 	onProgress: ProgressCallback
-): Promise<{ result: ToolExecutionResult; trace: AgentTraceItem; outputs: AgentOutput[] }> {
+): Promise<{ result: ToolExecutionResult; trace: AgentTraceItem }> {
 	const { id, function: fn } = call;
 	const argumentsValue = parseJson(fn.arguments);
 	onProgress({
@@ -222,12 +219,7 @@ export async function executeToolCall(
 		isError: result.isError
 	});
 	onProgress({ kind: 'tool', status: 'completed', name: fn.name, trace });
-	const outputs = (result.outputs ?? []).map((output) => ({
-		...output,
-		toolCallId: id,
-		toolName: fn.name
-	}));
-	return { result, trace, outputs };
+	return { result, trace };
 }
 
 async function streamTurn(
@@ -300,8 +292,6 @@ function messageChars(message: ProviderChatMessage): number {
 	);
 }
 
-// Replaces the oldest tool results with a stub until the transcript fits,
-// always keeping the most recent results and those of exempt tools.
 function compactTranscript(
 	transcript: ProviderChatMessage[],
 	budgetChars: number,
@@ -325,13 +315,5 @@ function compactTranscript(
 		});
 		transcript[index] = { ...transcript[index], content: compacted };
 		excess -= content.length - compacted.length;
-	}
-}
-
-function parseJson(value: string): unknown {
-	try {
-		return value ? JSON.parse(value) : {};
-	} catch {
-		return value;
 	}
 }

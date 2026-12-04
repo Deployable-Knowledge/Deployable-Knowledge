@@ -40,7 +40,8 @@ same way, no matter what it started as.
 - Ask against the active documents, or against the sources collected in a notebook.
 - The assistant can call tools over several turns: document search, reading a range of chunks,
   corpus details, goal tracking, and the current date and time.
-- Tool calls, citations, and generated data show up inline while it works.
+- Tool calls and generated data show up inline while it works, and the passages an answer relies on
+  are listed as its references once it finishes.
 - A goal checklist tracks multi-part requests, and a context meter shows how much room is left in
   the window before you send.
 

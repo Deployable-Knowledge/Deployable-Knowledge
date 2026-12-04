@@ -1,17 +1,15 @@
 import { searchAllMethods } from '../rag/search/hybrid-search';
-import { getChunkPositions } from '../rag/search/chunk-positions';
 import {
-	buildSources,
 	retrieveRagContext,
 	SEARCH_CONFIDENCE_LEVELS,
 	type RagRetrievalMode,
-	type RagSource,
 	type SearchConfidence
 } from '../rag/search/retrieve-rag-context';
 import type { AgentTool } from './types';
-import { createToolResult, sourceOutput } from './result';
+import { createToolResult } from './result';
 import { DEFAULT_ASSISTANT_CONFIG } from '#lib/constants';
 import { RetrievalMode } from '#lib/enums';
+import type { DocumentSource } from '#lib/types';
 import { clampInteger, clampText, readObject } from '../utils/values';
 
 type SearchMode = RagRetrievalMode | 'all';
@@ -24,7 +22,7 @@ type SearchToolData =
 			query: string;
 			searchType: RagRetrievalMode;
 			context: string;
-			sources: RagSource[];
+			sources: DocumentSource[];
 	  };
 
 const SEARCH_MODES = new Set<SearchMode>([
@@ -46,6 +44,7 @@ export const searchTool: AgentTool<SearchToolData> = {
 - Use a focused standalone query. If the first results are empty or insufficient, try a shorter query, different keywords, or a more specific query before giving up while turns remain.
 - Never combine unrelated questions into one query. When the user asks several questions, search for each one separately — a long series of consecutive search calls is expected and correct. Keep a mental checklist of the questions and continue searching until every one has been looked up.
 - Base document-specific claims only on search results. Only after searching may you say that the available documents do not answer the question.
+- Answer with the results that address the question and leave the rest out. Do not add sections of related points, background, or other topics just because a result mentions them.
 - Do not use search for synthetic data, creative work, calculations, time, or visualization requests unless the user also asks for facts from their documents. Use the tool that directly matches the task.
 - Never use search as generic recovery for uncertainty or another tool's failure.
 - Choose searchType to fit the query: use 'bm25' when the answer hinges on literal tokens (proper names, acronyms, part numbers, error codes, quoted phrases); use 'semantic' when the question is conceptual or likely worded differently than the source documents; use 'hybrid' when unsure or when the query mixes both. Omitting searchType uses the user's configured default.
@@ -116,13 +115,9 @@ export const searchTool: AgentTool<SearchToolData> = {
 			: undefined;
 
 		if (mode === 'all') {
-			const data = await searchAllMethods({ query, topK, documentIds, includeLocalOnly });
-
-			const positions = await getChunkPositions(data.hybrid);
-			const sources = buildSources(data.hybrid, positions);
-			return createToolResult(data, {
-				outputs: sources.map(sourceOutput)
-			});
+			return createToolResult(
+				await searchAllMethods({ query, topK, documentIds, includeLocalOnly })
+			);
 		}
 
 		const result = await retrieveRagContext({
@@ -145,8 +140,7 @@ export const searchTool: AgentTool<SearchToolData> = {
 			sources: result.sources
 		};
 
-		return createToolResult(data, {
-			outputs: result.sources.map(sourceOutput)
-		});
+		await context.citations?.select(result.sources.map(({ chunkId }) => chunkId));
+		return createToolResult(data);
 	}
 };

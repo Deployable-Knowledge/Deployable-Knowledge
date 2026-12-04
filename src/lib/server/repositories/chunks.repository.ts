@@ -7,6 +7,7 @@ import {
 	type DocumentChunk,
 	type NewDocumentChunk
 } from '#lib/server/database/schema';
+import type { SearchMatchBase } from '#lib/server/rag/search/search-shared';
 
 const INSERT_BATCH_SIZE = 100;
 
@@ -99,6 +100,35 @@ export class ChunksRepository {
 				)
 			)
 			.groupBy(documentChunks.documentId);
+	}
+
+	static async findSearchMatches(
+		chunkIds: readonly string[],
+		includeLocalOnly: boolean
+	): Promise<SearchMatchBase[]> {
+		if (!chunkIds.length) return [];
+
+		return db
+			.select({
+				chunkId: documentChunks.id,
+				documentId: documentChunks.documentId,
+				sourcePath: documents.sourcePath,
+				sourceTitle: documents.title,
+				sourceType: documents.sourceType,
+				pageIndex: documentChunks.pageIndex,
+				chunkIndex: documentChunks.chunkIndex,
+				chunkType: documentChunks.chunkType,
+				content: documentChunks.content
+			})
+			.from(documentChunks)
+			.innerJoin(documents, eq(documents.id, documentChunks.documentId))
+			.where(
+				and(
+					inArray(documentChunks.id, [...chunkIds]),
+					eq(documents.active, true),
+					includeLocalOnly ? undefined : eq(documents.localOnly, false)
+				)
+			);
 	}
 
 	static async window(

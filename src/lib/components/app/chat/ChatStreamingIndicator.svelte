@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Streamdown } from 'svelte-streamdown';
+	import { MarkdownContent } from '#lib/components/app/content';
 	import type { AgentTraceItem } from '#lib/types';
 	import { AgentTrace } from './ChatMessageContext';
 
@@ -11,6 +11,10 @@
 	}
 
 	let { error = '', status, streamedText = '', trace = [] }: Props = $props();
+
+	const UNFINISHED_MARKER_LINE = /(?<=^|\n)[ \t]*[-*_=+#>][-*_=+#> \t]*$/;
+
+	let renderedText = $derived(streamedText.replace(UNFINISHED_MARKER_LINE, ''));
 </script>
 
 <article class="w-full self-start py-2 text-sm" aria-live="polite">
@@ -28,16 +32,5 @@
 		</div>
 	{/if}
 	{#if error}<p class="text-xs text-destructive">{error}</p>{/if}
-	{#if streamedText}
-		<Streamdown
-			baseTheme="shadcn"
-			class="markdown-content prose prose-sm max-w-none dark:prose-invert"
-			content={streamedText}
-			controls={false}
-		>
-			{#snippet code({ token })}
-				<pre><code>{token.text.replace(/\n+$/, '')}</code></pre>
-			{/snippet}
-		</Streamdown>
-	{/if}
+	{#if renderedText}<MarkdownContent content={renderedText} />{/if}
 </article>

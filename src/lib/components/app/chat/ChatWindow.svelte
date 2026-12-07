@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { tick } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { WorkspaceWindow } from '#lib/components/app/workspace/WorkspaceWindow';
 	import {
@@ -40,7 +39,6 @@
 		onClose = () => {}
 	}: Props = $props();
 
-	let logElement = $state<HTMLDivElement | null>(null);
 	let draft = $state('');
 
 	let notebooksRequested = false;
@@ -80,11 +78,6 @@
 		}
 	}
 
-	async function scrollToBottom(): Promise<void> {
-		await tick();
-		if (logElement) logElement.scrollTop = logElement.scrollHeight;
-	}
-
 	async function send(): Promise<void> {
 		if (chatStore.current.isStreaming || !draft.trim()) return;
 		if (!settingsStore.config.model) {
@@ -97,7 +90,6 @@
 		try {
 			if (!chatStore.session) await createSession();
 			const conversation = chatStore.current;
-			await scrollToBottom();
 			const config = settingsStore.config;
 			const requestBase = {
 				message: text || SKILL_EMPTY_REQUEST,
@@ -182,7 +174,6 @@
 	<div class="flex h-full min-h-0 flex-col overflow-hidden">
 		<ChatGoalsBar goals={chatStore.current.goals} />
 		<ChatMessageList
-			bind:ref={logElement}
 			messages={chatStore.current.messages}
 			busy={chatStore.current.isStreaming}
 			streamedText={chatStore.current.streamedText}

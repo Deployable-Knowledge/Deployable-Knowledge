@@ -2,12 +2,14 @@
 	import { Spring, prefersReducedMotion } from 'svelte/motion';
 	import * as Empty from '#lib/components/ui/empty';
 	import { ScrollArea } from '#lib/components/ui/scroll-area';
+	import { cn } from '#lib/components/ui/utils';
 	import type { AgentTraceItem, SessionMessage } from '#lib/types';
 	import ChatMessage from './ChatMessage.svelte';
 	import ChatStreamingIndicator from './ChatStreamingIndicator.svelte';
 
 	const PINNED_THRESHOLD_PX = 48;
 	const SCROLL_TOLERANCE_PX = 1;
+	const SCROLLBAR_HIDE_DELAY_MS = 700;
 
 	interface Props {
 		busy?: boolean;
@@ -15,7 +17,6 @@
 		messages: SessionMessage[];
 		onSaveChunk: (chunkId: string) => Promise<void> | void;
 		onSendToNotebook: (message: SessionMessage) => void;
-		ref?: HTMLDivElement | null;
 		status?: string;
 		streamedText?: string;
 		trace?: AgentTraceItem[];
@@ -27,68 +28,80 @@
 		messages,
 		onSaveChunk,
 		onSendToNotebook,
-		ref = $bindable(null),
 		status = 'Thinking…',
 		streamedText = '',
 		trace = []
 	}: Props = $props();
 
-	let contentElement = $state<HTMLDivElement | null>(null);
+	let viewport = $state<HTMLDivElement | null>(null);
+	let content = $state<HTMLDivElement | null>(null);
 	let pinned = $state(true);
+	let scrollbarVisible = $state(false);
+	let scrollbarHideTimer: ReturnType<typeof setTimeout> | undefined;
 	const scrollPosition = new Spring(0, { damping: 1, precision: 0.5, stiffness: 0.12 });
 
-	function maxScrollTop(viewport: HTMLDivElement): number {
-		return Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+	function maxScrollTop(element: HTMLDivElement): number {
+		return Math.max(0, element.scrollHeight - element.clientHeight);
 	}
 
-	function trackPin(): void {
-		if (!ref) return;
-		const actual = ref.scrollTop;
-		if (Math.abs(actual - scrollPosition.current) <= SCROLL_TOLERANCE_PX) return;
-		pinned = maxScrollTop(ref) - actual <= PINNED_THRESHOLD_PX;
-		void scrollPosition.set(actual, { instant: true });
+	function revealScrollbar(): void {
+		clearTimeout(scrollbarHideTimer);
+		scrollbarVisible = true;
+		scrollbarHideTimer = setTimeout(() => (scrollbarVisible = false), SCROLLBAR_HIDE_DELAY_MS);
+	}
+
+	function handleUserScroll(element: HTMLDivElement): void {
+		const top = element.scrollTop;
+		if (Math.abs(top - scrollPosition.current) <= SCROLL_TOLERANCE_PX) return;
+		pinned = maxScrollTop(element) - top <= PINNED_THRESHOLD_PX;
+		void scrollPosition.set(top, { instant: true });
+		revealScrollbar();
 	}
 
 	$effect(() => {
-		const viewport = ref;
-		const content = contentElement;
-		if (!viewport || !content) return;
+		if (messages.at(-1)?.role === 'user') pinned = true;
+	});
+
+	$effect(() => {
+		const element = viewport;
+		if (!element || !content) return;
 
 		const followBottom = () => {
 			if (!pinned) return;
-			void scrollPosition.set(maxScrollTop(viewport), {
-				instant: prefersReducedMotion.current
-			});
+			void scrollPosition.set(maxScrollTop(element), { instant: prefersReducedMotion.current });
 		};
+		const onScroll = () => handleUserScroll(element);
 		const observer = new ResizeObserver(followBottom);
 		observer.observe(content);
-		observer.observe(viewport);
-		viewport.addEventListener('scroll', trackPin, { passive: true });
+		observer.observe(element);
+		element.addEventListener('scroll', onScroll, { passive: true });
 		pinned = true;
-		void scrollPosition.set(maxScrollTop(viewport), { instant: true });
+		void scrollPosition.set(maxScrollTop(element), { instant: true });
 
 		return () => {
 			observer.disconnect();
-			viewport.removeEventListener('scroll', trackPin);
+			element.removeEventListener('scroll', onScroll);
+			clearTimeout(scrollbarHideTimer);
 			void scrollPosition.set(scrollPosition.current, { instant: true });
 		};
 	});
 
 	$effect(() => {
 		const top = scrollPosition.current;
-		if (!ref || !pinned) return;
-		ref.scrollTop = top;
+		if (viewport && pinned) viewport.scrollTop = top;
 	});
 </script>
 
 <ScrollArea
 	class="min-h-0 flex-1 rounded-xl"
-	scrollbarYClasses="data-[state=hidden]:animate-out data-[state=hidden]:fade-out-0 data-[state=visible]:animate-in data-[state=visible]:fade-in-0"
-	type="scroll"
-	bind:viewportRef={ref}
+	scrollbarYClasses={cn(
+		'transition-opacity duration-200 hover:opacity-100',
+		!scrollbarVisible && 'opacity-0'
+	)}
+	bind:viewportRef={viewport}
 	aria-live="polite"
 >
-	<div bind:this={contentElement} class="flex min-h-full flex-col gap-2 p-2">
+	<div bind:this={content} class="flex min-h-full flex-col gap-2 p-2">
 		{#each messages as message (message.id)}
 			<ChatMessage {message} {onSaveChunk} onSendToNotebook={() => onSendToNotebook(message)} />
 		{:else}

@@ -90,7 +90,6 @@
 		"pdf-parse": "^2.4.5",
 		"sharp": "^0.35.5",
 		"svelte-sonner": "1.1.1",
-		"svelte-streamdown": "^5.0.0",
 		"tailwind-merge": "3.6.0",
 		"tailwind-variants": "3.2.2",
 		"tesseract.js": "^7.0.0",
@@ -106,7 +105,6 @@
 				"runed": "^0.38.0"
 			}
 		},
-		"katex": "^0.19.1",
 		"minimatch@^9.0.0": "^11.0.8",
 		"minimatch@^10.0.0": "^11.0.8",
 		"cookie": "^2.0.1",

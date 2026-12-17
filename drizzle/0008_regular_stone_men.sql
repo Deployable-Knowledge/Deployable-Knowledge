@@ -1,0 +1,1 @@
+ALTER TABLE `profiles` ADD `history_turns` integer DEFAULT 10 NOT NULL;

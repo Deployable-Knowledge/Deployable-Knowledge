@@ -109,6 +109,7 @@
 				top_k: config.topK,
 				reasoning_budget: config.reasoningBudget,
 				agent_max_turns: config.agentMaxTurns,
+				history_turns: config.historyTurns,
 				tools_enabled: effectiveToolsEnabled,
 				enabled_tools: config.enabledTools
 			};

@@ -29,7 +29,7 @@ flowchart TD
 - **Search** (default) answers from your active documents.
 - **Notebook** answers from the open notebook instead of the library.
 - **Model** is a plain chat with no documents and no tools.
-- Every mode sends the last 20 messages, so follow-up questions work.
+- Every mode sends the profile's last **Turns kept** question-and-answer pairs (10 by default), so follow-up questions work.
 - With tools on, the model gets 6 rounds of tool calls by default, then it has to answer.
 - Documents marked local only are never sent to anything but the local model.
 

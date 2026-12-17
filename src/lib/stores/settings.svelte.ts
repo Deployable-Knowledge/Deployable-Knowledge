@@ -249,6 +249,7 @@ class SettingsStore {
 			retrievalMode: profile.retrievalMode as RetrievalMode,
 			ragTopK: profile.ragTopK,
 			agentMaxTurns: profile.agentMaxTurns,
+			historyTurns: profile.historyTurns,
 			gpuMode: profile.gpuMode ?? 'auto',
 			promptTemplateId: profile.promptTemplateId,
 			persona: profile.persona ?? '',

@@ -4,6 +4,7 @@
 	import Cpu from '@lucide/svelte/icons/cpu';
 	import FileSearch from '@lucide/svelte/icons/file-search';
 	import HardDrive from '@lucide/svelte/icons/hard-drive';
+	import History from '@lucide/svelte/icons/history';
 	import Layers from '@lucide/svelte/icons/layers';
 	import MessageSquareQuote from '@lucide/svelte/icons/message-square-quote';
 	import Palette from '@lucide/svelte/icons/palette';
@@ -18,6 +19,7 @@
 	import SettingsEmbeddingSection from './SettingsEmbeddingSection.svelte';
 	import SettingsFieldGroup from './SettingsFieldGroup.svelte';
 	import SettingsGenerationFields from './SettingsGenerationFields.svelte';
+	import SettingsHistorySection from './SettingsHistorySection.svelte';
 	import SettingsLocalModels from './SettingsLocalModels.svelte';
 	import SettingsLocalRuntimeSection from './SettingsLocalRuntimeSection.svelte';
 	import SettingsModelSelector from './SettingsModelSelector.svelte';
@@ -64,7 +66,10 @@
 				'bm25',
 				'hybrid',
 				'retrieved chunks',
-				'rag'
+				'rag',
+				'conversation history',
+				'turns kept',
+				'memory'
 			]
 		},
 		{
@@ -335,6 +340,13 @@
 										<SettingsRetrievalSection />
 									</SettingsFieldGroup>
 								</div>
+								<SettingsFieldGroup
+									icon={History}
+									title="Conversation history"
+									hint="Earlier turns of the chat sent along with each message."
+								>
+									<SettingsHistorySection />
+								</SettingsFieldGroup>
 								<SettingsFieldGroup
 									icon={MessageSquareQuote}
 									title="Persona"

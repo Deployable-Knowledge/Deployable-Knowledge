@@ -2,6 +2,8 @@ import { eq } from 'drizzle-orm';
 import {
 	DEFAULT_ASSISTANT_CONFIG,
 	DEFAULT_PROMPT_TEMPLATE,
+	HISTORY_TURNS_MAX,
+	HISTORY_TURNS_MIN,
 	LOCAL_MODEL_PROVIDER_ID,
 	NEW_CHAT_TITLE
 } from '#lib/constants';
@@ -39,6 +41,7 @@ import { CitationSelector } from '#lib/server/tools/citations';
 import { readGoals } from '#lib/server/tools/goals';
 import type { ToolExecutionContext } from '#lib/server/tools/types';
 import { ndjsonTaskResponse } from '#lib/server/utils/ndjson-response';
+import { clampInteger } from '#lib/server/utils/values';
 import type { RequestHandler } from './$types';
 
 const log = createLogger('chat');
@@ -91,6 +94,12 @@ export const POST: RequestHandler = async ({ params, request }) => {
 	);
 	const skillCatalog = toolNames.includes('use_skill') ? invocableSkills : [];
 	const maxToolTurns = clampAgentMaxTurns(body.agent_max_turns);
+	const historyTurns = clampInteger(
+		body.history_turns,
+		HISTORY_TURNS_MIN,
+		HISTORY_TURNS_MAX,
+		DEFAULT_ASSISTANT_CONFIG.historyTurns
+	);
 
 	const retrievalMode =
 		Object.values(RetrievalMode).find((mode) => mode === profile?.retrievalMode) ??
@@ -177,7 +186,15 @@ export const POST: RequestHandler = async ({ params, request }) => {
 		const autoSearch = autoSearchEnabled
 			? await runAutoSearch(message, toolContext, onProgress)
 			: null;
-		const chat = { history, userMessage: message, toolNames, maxToolTurns, skill, skillCatalog };
+		const chat = {
+			history,
+			historyTurns,
+			userMessage: message,
+			toolNames,
+			maxToolTurns,
+			skill,
+			skillCatalog
+		};
 		const messages = body.conversational
 			? createNotebookMessages({ ...chat, context: await notebookContext(body, includeLocalOnly) })
 			: createDocumentMessages({

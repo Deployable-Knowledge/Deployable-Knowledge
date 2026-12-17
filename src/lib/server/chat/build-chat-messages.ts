@@ -1,4 +1,3 @@
-import { CHAT_HISTORY_MESSAGE_LIMIT } from '#lib/constants';
 import type { SessionMessage, Skill } from '#lib/server/database/schema';
 import type { ProviderChatMessage } from '#lib/server/providers/provider';
 import { toolRegistry } from '#lib/server/tools';
@@ -14,6 +13,7 @@ import {
 
 type ChatInput = {
 	history: SessionMessage[];
+	historyTurns: number;
 	userMessage: string;
 	context: string;
 	toolNames: readonly string[];
@@ -24,6 +24,7 @@ type ChatInput = {
 
 export function createNotebookMessages({
 	history,
+	historyTurns,
 	userMessage,
 	context,
 	toolNames,
@@ -40,13 +41,14 @@ export function createNotebookMessages({
 		...toolPrompts(toolNames, maxToolTurns),
 		skillCatalogPrompt(skillCatalog)
 	];
-	return chatMessages(system, history, request);
+	return chatMessages(system, history, historyTurns, request);
 }
 
 // When the search already ran for this prompt (auto-search), the model works
 // from the retrieved context instead of being told to search.
 export function createDocumentMessages({
 	history,
+	historyTurns,
 	userMessage,
 	context,
 	toolNames,
@@ -72,6 +74,7 @@ export function createDocumentMessages({
 	return chatMessages(
 		system,
 		history,
+		historyTurns,
 		context ? `${context}\n\nRequest: ${userMessage}` : userMessage
 	);
 }
@@ -100,6 +103,7 @@ function toolPrompts(toolNames: readonly string[], maxToolTurns: number): string
 function chatMessages(
 	system: string[],
 	history: SessionMessage[],
+	historyTurns: number,
 	request: string
 ): ProviderChatMessage[] {
 	const systemContent = system
@@ -110,7 +114,7 @@ function chatMessages(
 	return [
 		...(systemContent ? [{ role: 'system' as const, content: systemContent }] : []),
 		...history
-			.slice(-CHAT_HISTORY_MESSAGE_LIMIT)
+			.slice(-historyTurns * 2)
 			.flatMap(({ role, content }) =>
 				role === 'user' || role === 'assistant' ? [{ role, content }] : []
 			),

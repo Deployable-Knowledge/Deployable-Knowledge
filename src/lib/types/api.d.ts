@@ -27,6 +27,7 @@ export interface AssistantConfig {
 	retrievalMode: RetrievalMode;
 	ragTopK: number;
 	agentMaxTurns: number;
+	historyTurns: number;
 	gpuMode: LlamaGpuMode;
 	promptTemplateId: string | null;
 	persona: string;
@@ -465,6 +466,7 @@ interface ApiChatMessageBase {
 	top_k: number;
 	reasoning_budget?: number;
 	agent_max_turns: number;
+	history_turns: number;
 	tools_enabled?: boolean;
 	enabled_tools?: string[];
 	skill_id?: string | null;

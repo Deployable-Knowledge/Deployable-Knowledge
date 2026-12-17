@@ -5,6 +5,8 @@ import { REASONING_PRESETS } from './reasoning-presets';
 
 export const AGENT_MAX_TURNS_MIN = 1;
 export const AGENT_MAX_TURNS_UNLIMITED = -1;
+export const HISTORY_TURNS_MIN = 1;
+export const HISTORY_TURNS_MAX = 50;
 
 export const DEFAULT_ASSISTANT_CONFIG: Readonly<AssistantConfig> = {
 	provider: LOCAL_MODEL_PROVIDER_ID,
@@ -16,6 +18,7 @@ export const DEFAULT_ASSISTANT_CONFIG: Readonly<AssistantConfig> = {
 	retrievalMode: RetrievalMode.HYBRID,
 	ragTopK: 5,
 	agentMaxTurns: 6,
+	historyTurns: 10,
 	gpuMode: 'auto',
 	promptTemplateId: null,
 	persona: '',

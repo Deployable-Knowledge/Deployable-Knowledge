@@ -35,6 +35,7 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
 			retrievalMode: body.retrievalMode,
 			ragTopK: body.ragTopK,
 			agentMaxTurns: body.agentMaxTurns,
+			historyTurns: body.historyTurns,
 			gpuMode: sanitizeGpuMode(body.gpuMode),
 			enabledTools: toolRegistry.filterIds(body.enabledTools),
 			promptTemplateId: body.promptTemplateId,

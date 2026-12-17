@@ -248,11 +248,30 @@ export function withChat<T>(
 	settings: ChatSettings,
 	run: (chat: LlamaChat) => Promise<T>
 ): Promise<T> {
-	const { signal } = settings;
+	return withRuntime(settings, async () => run(await getChat(modelPath, settings)));
+}
+
+export function withIsolatedChat<T>(
+	modelPath: string,
+	settings: ChatSettings,
+	run: (chat: LlamaChat) => Promise<T>
+): Promise<T> {
+	return withRuntime(settings, async () => {
+		const { model } = await getRuntime(modelPath, settings);
+		const context = await model.createContext({ contextSize: { max: settings.contextTokens } });
+		try {
+			return await run(await createChat(model, context.getSequence(), settings.thinking));
+		} finally {
+			await context.dispose();
+		}
+	});
+}
+
+function withRuntime<T>({ signal }: ChatSettings, run: () => Promise<T>): Promise<T> {
 	return withLock(async () => {
 		signal?.throwIfAborted();
 		try {
-			return await run(await getChat(modelPath, settings));
+			return await run();
 		} catch (error) {
 			if (!signal?.aborted) await resetRuntimeUnlocked();
 			throw error;

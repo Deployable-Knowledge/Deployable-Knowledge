@@ -23,7 +23,8 @@ import {
 	listLocalModelFiles,
 	readTrainContextSize,
 	resolveLocalModelPath,
-	withChat
+	withChat,
+	withIsolatedChat
 } from './runtime';
 
 export class LlamaCpp extends Provider {
@@ -92,7 +93,7 @@ export class LlamaCpp extends Provider {
 		tool: ProviderToolDefinition,
 		options: ProviderToolCallOptions
 	): Promise<unknown> {
-		return withChat(
+		return withIsolatedChat(
 			downloadedModelPath(model),
 			{
 				gpu: options.gpuMode ?? 'auto',

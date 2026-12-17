@@ -16,6 +16,7 @@ import {
 } from '#lib/constants';
 import { parseJson, readObject } from '../utils/values';
 import { createGoalNudger, unfinishedGoals } from '../tools/goals';
+import { TOOL_TURNS_SPENT_PROMPT } from './prompts';
 import {
 	logAgentComplete,
 	logModelCall,
@@ -69,7 +70,6 @@ export async function runAgent({
 }): Promise<AgentRunResult> {
 	const transcript = [...messages];
 	const definitions = toolRegistry.definitions(toolNames);
-	const maxTurns = clampAgentMaxTurns(maxToolTurns);
 	const budgetChars = transcriptBudgetChars(chatOptions);
 	const compactExemptTools = toolRegistry.compactExemptIds();
 	const nudgeGoals = createGoalNudger();
@@ -81,16 +81,9 @@ export async function runAgent({
 	while (true) {
 		chatOptions.signal?.throwIfAborted();
 		const forceFinalAnswer = emptyTurns >= EMPTY_TURN_PROMPTS.length;
-		const toolsAvailable = !forceFinalAnswer && toolTurns < maxTurns && definitions.length > 0;
+		const toolsAvailable = !forceFinalAnswer && toolTurns < maxToolTurns && definitions.length > 0;
 		const options = { ...chatOptions, tools: toolsAvailable ? definitions : undefined };
-		// Tell the model its tool-turn allocation so it plans work that fits the
-		// budget instead of promising follow-up turns it will never get.
-		const budgetNote =
-			definitions.length && Number.isFinite(maxTurns)
-				? turnBudgetNote(toolTurns, maxTurns, toolsAvailable)
-				: '';
-		compactTranscript(transcript, budgetChars - budgetNote.length, compactExemptTools);
-		const turnMessages = budgetNote ? withSystemNote(transcript, budgetNote) : transcript;
+		compactTranscript(transcript, budgetChars, compactExemptTools);
 
 		modelTurns += 1;
 		const reasoningId = `reasoning-${modelTurns}`;
@@ -100,13 +93,13 @@ export async function runAgent({
 			providerName: provider.name,
 			model,
 			modelTurn: modelTurns,
-			messages: turnMessages,
+			messages: transcript,
 			options
 		});
 		const turn = await streamTurn(
 			provider,
 			model,
-			turnMessages,
+			transcript,
 			options,
 			modelTurns,
 			onText,
@@ -152,6 +145,9 @@ export async function runAgent({
 				});
 			}
 			toolTurns += 1;
+			if (toolTurns === maxToolTurns) {
+				transcript.push({ role: 'user', content: TOOL_TURNS_SPENT_PROMPT });
+			}
 			continue;
 		}
 
@@ -253,20 +249,7 @@ async function streamTurn(
 	};
 }
 
-function withSystemNote(messages: ProviderChatMessage[], note: string): ProviderChatMessage[] {
-	const [first, ...rest] = messages;
-	if (first?.role !== 'system') return [{ role: 'system', content: note }, ...messages];
-	return [{ ...first, content: [first.content, note].filter(Boolean).join('\n\n') }, ...rest];
-}
-
-function turnBudgetNote(used: number, max: number, toolsAvailable: boolean): string {
-	if (!toolsAvailable) {
-		return 'TURN BUDGET: All allocated tool turns have been used. Tools are no longer available — give your complete final answer now from the information gathered above.';
-	}
-	return `TURN BUDGET: You may use at most ${max} tool turn${max === 1 ? '' : 's'} for this request. A turn is one round of tool calls; independent calls made together count as one turn. Used so far: ${used}. Remaining: ${max - used}. Plan only work that fits the remaining turns — batch independent tool calls into a single turn, and never promise or defer work to turns you do not have. Once the budget is used, tools are withdrawn and you must answer with what you have.`;
-}
-
-function clampAgentMaxTurns(value: number): number {
+export function clampAgentMaxTurns(value: number): number {
 	if (!Number.isFinite(value)) return DEFAULT_ASSISTANT_CONFIG.agentMaxTurns;
 	return value < 0 ? Infinity : Math.max(AGENT_MAX_TURNS_MIN, Math.floor(value));
 }

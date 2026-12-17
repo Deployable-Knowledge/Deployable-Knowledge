@@ -15,7 +15,7 @@ import type {
 	AssistantProfile,
 	UserMessageMetadata
 } from '#lib/types';
-import { runAgent } from '#lib/server/agent/runner';
+import { clampAgentMaxTurns, runAgent } from '#lib/server/agent/runner';
 import { runAutoSearch } from '#lib/server/chat/auto-search';
 import {
 	createDocumentMessages,
@@ -90,6 +90,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 		(name) => name !== 'use_skill' || invocableSkills.length > 0
 	);
 	const skillCatalog = toolNames.includes('use_skill') ? invocableSkills : [];
+	const maxToolTurns = clampAgentMaxTurns(body.agent_max_turns);
 
 	const retrievalMode =
 		Object.values(RetrievalMode).find((mode) => mode === profile?.retrievalMode) ??
@@ -176,7 +177,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 		const autoSearch = autoSearchEnabled
 			? await runAutoSearch(message, toolContext, onProgress)
 			: null;
-		const chat = { history, userMessage: message, toolNames, skill, skillCatalog };
+		const chat = { history, userMessage: message, toolNames, maxToolTurns, skill, skillCatalog };
 		const messages = body.conversational
 			? createNotebookMessages({ ...chat, context: await notebookContext(body, includeLocalOnly) })
 			: createDocumentMessages({
@@ -194,7 +195,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 			chatOptions: options,
 			toolNames,
 			toolContext,
-			maxToolTurns: body.agent_max_turns,
+			maxToolTurns,
 			onProgress,
 			onText: (delta) => send({ type: 'text', delta }),
 			onTextReset: () => send({ type: 'text-reset' })

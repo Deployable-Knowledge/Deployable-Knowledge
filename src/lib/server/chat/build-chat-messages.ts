@@ -8,7 +8,8 @@ import {
 	CONVERSATIONAL_SYSTEM_PROMPT,
 	DOCUMENT_CONTEXT_SYSTEM_PROMPT,
 	REFERENCE_MATERIAL_INSTRUCTION,
-	SKILL_CATALOG_SYSTEM_PROMPT
+	SKILL_CATALOG_SYSTEM_PROMPT,
+	toolTurnBudgetPrompt
 } from '#lib/server/agent/prompts';
 
 type ChatInput = {
@@ -16,6 +17,7 @@ type ChatInput = {
 	userMessage: string;
 	context: string;
 	toolNames: readonly string[];
+	maxToolTurns: number;
 	skill: Skill | null;
 	skillCatalog: readonly Skill[];
 };
@@ -25,6 +27,7 @@ export function createNotebookMessages({
 	userMessage,
 	context,
 	toolNames,
+	maxToolTurns,
 	skill,
 	skillCatalog
 }: ChatInput): ProviderChatMessage[] {
@@ -34,7 +37,7 @@ export function createNotebookMessages({
 	const system = [
 		CONVERSATIONAL_SYSTEM_PROMPT,
 		activeSkillPrompt(skill),
-		...toolPrompts(toolNames),
+		...toolPrompts(toolNames, maxToolTurns),
 		skillCatalogPrompt(skillCatalog)
 	];
 	return chatMessages(system, history, request);
@@ -47,6 +50,7 @@ export function createDocumentMessages({
 	userMessage,
 	context,
 	toolNames,
+	maxToolTurns,
 	skill,
 	skillCatalog,
 	systemPrompt,
@@ -61,7 +65,7 @@ export function createDocumentMessages({
 		systemPrompt,
 		persona.trim() ? `Persona: ${persona.trim()}` : '',
 		activeSkillPrompt(skill),
-		...toolPrompts(toolNames),
+		...toolPrompts(toolNames, maxToolTurns),
 		skillCatalogPrompt(skillCatalog),
 		autoSearch ? DOCUMENT_CONTEXT_SYSTEM_PROMPT : ''
 	];
@@ -84,8 +88,13 @@ function skillCatalogPrompt(skills: readonly Skill[]): string {
 	return [SKILL_CATALOG_SYSTEM_PROMPT, ...entries].join('\n');
 }
 
-function toolPrompts(toolNames: readonly string[]): string[] {
-	return toolNames.length ? [AGENT_SYSTEM_PROMPT, ...toolRegistry.instructions(toolNames)] : [];
+function toolPrompts(toolNames: readonly string[], maxToolTurns: number): string[] {
+	if (!toolNames.length) return [];
+	return [
+		AGENT_SYSTEM_PROMPT,
+		Number.isFinite(maxToolTurns) ? toolTurnBudgetPrompt(maxToolTurns) : '',
+		...toolRegistry.instructions(toolNames)
+	];
 }
 
 function chatMessages(

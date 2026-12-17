@@ -15,6 +15,13 @@ export const AGENT_SYSTEM_PROMPT = `TOOL-USE POLICY (follow this even if another
 5. When the user message contains multiple questions or asks for multiple facts, treat each one as its own task: make the tool calls each question needs before answering, question by question, even when that takes many consecutive tool calls. Never answer while any question remains unresearched, and never drop or skip questions.
 6. Do not narrate this decision process. Once the evidence is sufficient for every part of the request, stop using tools and give a direct, self-contained final answer that covers each question.`;
 
+export function toolTurnBudgetPrompt(maxTurns: number): string {
+	return `TURN BUDGET: You may use at most ${maxTurns} tool turn${maxTurns === 1 ? '' : 's'} for this request. A turn is one round of tool calls; independent calls made together count as one turn. Plan only work that fits the budget — batch independent tool calls into a single turn, and never promise or defer work to turns you do not have. Once the budget is used, tools are withdrawn and you must answer with what you have.`;
+}
+
+export const TOOL_TURNS_SPENT_PROMPT =
+	'All allocated tool turns have been used. Tools are no longer available — give your complete final answer now from the information gathered above.';
+
 export const DOCUMENT_CONTEXT_SYSTEM_PROMPT = `DOCUMENT CONTEXT POLICY:
 - No document search tool is available for this request. A document search already ran for the user's question and its results are included as a context block in the user's message.
 - Base document-specific claims only on that context block, and name the source document when you use it.

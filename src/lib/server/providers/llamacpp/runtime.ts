@@ -199,12 +199,15 @@ async function createChat(
 	sequence: LlamaContextSequence,
 	thinking: boolean
 ): Promise<LlamaChat> {
-	const { LlamaChat, resolveChatWrapper } = await loadNlc();
+	const { Gemma4ChatWrapper, LlamaChat, resolveChatWrapper } = await loadNlc();
+	const { Gemma4TemplateChatWrapper } = await import('./gemma4-chat-wrapper');
+	const resolved = resolveChatWrapper(model);
 	return new LlamaChat({
 		contextSequence: sequence,
-		chatWrapper: resolveChatWrapper(model, {
-			customWrapperSettings: { gemma4: { reasoning: thinking } }
-		}),
+		chatWrapper:
+			resolved instanceof Gemma4ChatWrapper
+				? new Gemma4TemplateChatWrapper({ reasoning: thinking })
+				: resolved,
 		autoDisposeSequence: false
 	});
 }

@@ -1,7 +1,13 @@
 import { existsSync } from 'node:fs';
 
-import type { ChatHistoryItem, ChatModelFunctions, GbnfJsonSchema } from 'node-llama-cpp';
+import type {
+	ChatHistoryItem,
+	ChatModelFunctions,
+	ChatModelResponse,
+	GbnfJsonSchema
+} from 'node-llama-cpp';
 
+import { parseJson, readObject } from '#lib/server/utils/values';
 import { generateToolCallId } from '../endpoint';
 import {
 	Provider,
@@ -38,7 +44,7 @@ export class LlamaCpp extends Provider {
 			(Object.fromEntries(
 				options.tools.map(({ function: fn }) => [
 					fn.name,
-					{ description: fn.description, params: fn.parameters }
+					{ description: fn.description, params: requireEveryProperty(fn.parameters) }
 				])
 			) as ChatModelFunctions);
 		const collector = new Collector(onProgress);
@@ -54,7 +60,10 @@ export class LlamaCpp extends Provider {
 			(chat) =>
 				chat.generateResponse(toChatHistory(messages), {
 					functions,
-					budgets: thoughtTokens === undefined ? undefined : { thoughtTokens },
+					budgets:
+						thoughtTokens === undefined
+							? undefined
+							: { thoughtTokens, includeCurrentResponse: false },
 					maxTokens:
 						options.maxTokens === undefined
 							? undefined
@@ -122,37 +131,75 @@ function downloadedModelPath(model: string): string {
 	return modelPath;
 }
 
+function requireEveryProperty(schema: Record<string, unknown>): Record<string, unknown> {
+	const result = { ...schema };
+	if (schema.properties !== undefined) {
+		const properties = readObject(schema.properties);
+		result.properties = Object.fromEntries(
+			Object.entries(properties).map(([key, value]) => [
+				key,
+				requireEveryProperty(readObject(value))
+			])
+		);
+		result.required = Object.keys(properties);
+	}
+	if (schema.items !== undefined) result.items = requireEveryProperty(readObject(schema.items));
+	return result;
+}
+
 function toChatHistory(messages: ProviderChatMessage[]): ChatHistoryItem[] {
 	const toolResults = new Map(
 		messages
 			.filter((message) => message.role === 'tool')
 			.map((message) => [message.tool_call_id, message.content])
 	);
+	const history: ChatHistoryItem[] = [];
 
-	return messages.flatMap((message): ChatHistoryItem[] => {
+	for (const message of messages) {
 		switch (message.role) {
 			case 'system':
-				return [{ type: 'system', text: message.content ?? '' }];
+				history.push({ type: 'system', text: message.content ?? '' });
+				break;
 			case 'user':
-				return [{ type: 'user', text: message.content ?? '' }];
-			case 'assistant':
-				return [
-					{
-						type: 'model',
-						response: [
-							...(message.content ? [message.content] : []),
-							...(message.tool_calls ?? []).map((call, index) => ({
-								type: 'functionCall' as const,
-								name: call.function.name,
-								params: JSON.parse(call.function.arguments) as unknown,
-								result: toolResults.get(call.id) ?? '',
-								startsNewChunk: index === 0
-							}))
-						]
-					}
-				];
+				history.push({ type: 'user', text: message.content ?? '' });
+				break;
+			case 'assistant': {
+				const response = modelResponse(message, toolResults);
+				const previous = history.at(-1);
+				if (previous?.type === 'model') previous.response.push(...response);
+				else history.push({ type: 'model', response });
+				break;
+			}
 			case 'tool':
-				return [];
+				break;
 		}
-	});
+	}
+
+	return history;
+}
+
+function modelResponse(
+	message: ProviderChatMessage,
+	toolResults: Map<string | undefined, string | null>
+): ChatModelResponse['response'] {
+	return [
+		...(message.reasoning_content
+			? [
+					{
+						type: 'segment' as const,
+						segmentType: 'thought' as const,
+						text: message.reasoning_content,
+						ended: true
+					}
+				]
+			: []),
+		...(message.content ? [message.content] : []),
+		...(message.tool_calls ?? []).map((call, index) => ({
+			type: 'functionCall' as const,
+			name: call.function.name,
+			params: JSON.parse(call.function.arguments) as unknown,
+			result: parseJson(toolResults.get(call.id) ?? ''),
+			startsNewChunk: index === 0
+		}))
+	];
 }

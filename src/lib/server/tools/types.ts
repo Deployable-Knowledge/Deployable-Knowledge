@@ -14,6 +14,7 @@ export type ToolExecutionContext = {
 	now?: () => Date;
 	goals?: AgentGoal[];
 	skills?: Skill[];
+	signal?: AbortSignal;
 };
 
 export type ToolExecutionResult<TData = unknown> = {

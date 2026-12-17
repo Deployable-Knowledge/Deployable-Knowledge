@@ -133,6 +133,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 		includeLocalOnly,
 		skills: skillCatalog,
 		citations,
+		signal: abortController.signal,
 		...ragScope
 	};
 

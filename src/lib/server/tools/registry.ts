@@ -82,9 +82,11 @@ export class ToolRegistry {
 			return createToolResult({ error: `Unknown tool: ${name}` }, { isError: true });
 		}
 
+		context.signal?.throwIfAborted();
 		try {
 			return await tool.execute(argumentsValue, context);
 		} catch (error) {
+			context.signal?.throwIfAborted();
 			const message = error instanceof Error ? error.message : String(error);
 
 			return createToolResult({ error: message }, { isError: true });

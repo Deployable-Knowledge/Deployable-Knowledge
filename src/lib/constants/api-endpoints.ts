@@ -81,6 +81,12 @@ export const API_LOCAL_MODELS = {
 	byFile: (fileName: string) => `/local-models/${segment(fileName)}`
 };
 
+export const API_MODEL_CONFIGS = {
+	BASE: '/model-configs',
+	byModel: (providerId: string, model: string) =>
+		`/model-configs?provider=${segment(providerId)}&model=${segment(model)}`
+};
+
 export const API_PROFILES = {
 	BASE: '/profiles',
 	ACTIVE: '/profiles/active',

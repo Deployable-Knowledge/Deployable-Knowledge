@@ -1,5 +1,5 @@
 import type { CustomProviderRecord } from '#lib/server/database/schema';
-import { listModels, overflowError, remoteError, send } from './endpoint';
+import { findModel, listModels, overflowError, remoteError, send, tokenCount } from './endpoint';
 import {
 	Provider,
 	requestedEffort,
@@ -13,6 +13,7 @@ import { Collector, serverSentEvents } from './stream';
 
 const VERSION = '2026-10-21';
 const MAX_TOKENS = 64_000;
+const MODELS_PATH = '/v1/models?limit=1000';
 
 type Role = 'user' | 'assistant';
 
@@ -98,7 +99,12 @@ export class Anthropic extends Provider {
 	}
 
 	override models(): Promise<string[]> {
-		return listModels(`${this.#url}/v1/models?limit=1000`, this.#headers);
+		return listModels(`${this.#url}${MODELS_PATH}`, this.#headers);
+	}
+
+	override async contextWindow(model: string): Promise<number | null> {
+		const entry = await findModel(`${this.#url}${MODELS_PATH}`, this.#headers, model);
+		return tokenCount(entry?.max_input_tokens);
 	}
 }
 

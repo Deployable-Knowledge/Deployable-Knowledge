@@ -19,6 +19,7 @@ export async function generateChatTitle(
 		modelId,
 		[{ role: 'user', content: `${TITLE_GENERATION_PROMPT}\n\n${userMessage}` }],
 		{
+			contextTokens: options.contextTokens,
 			temperature: options.temperature,
 			topK: options.topK,
 			signal: options.signal,

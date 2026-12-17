@@ -11,9 +11,6 @@ export const HISTORY_TURNS_MAX = 50;
 export const DEFAULT_ASSISTANT_CONFIG: Readonly<AssistantConfig> = {
 	provider: LOCAL_MODEL_PROVIDER_ID,
 	model: '',
-	maxTokens: 4096,
-	temperature: 0.2,
-	topK: 8,
 	reasoningBudget: REASONING_PRESETS.low.budget,
 	retrievalMode: RetrievalMode.HYBRID,
 	ragTopK: 5,

@@ -64,6 +64,13 @@
       "when": 1797535026614,
       "tag": "0008_regular_stone_men",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797615444046,
+      "tag": "0009_strange_wallflower",
+      "breakpoints": true
     }
   ]
 }

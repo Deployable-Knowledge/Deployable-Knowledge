@@ -60,3 +60,6 @@ export const LOCAL_MODELS: readonly LocalModel[] = [
 
 export const findLocalModelByFile = (fileName: string): LocalModel | null =>
 	LOCAL_MODELS.find((model) => model.fileName === fileName) ?? null;
+
+export const modelDisplayName = (providerId: string, model: string): string =>
+	providerId === LOCAL_MODEL_PROVIDER_ID ? (findLocalModelByFile(model)?.name ?? model) : model;

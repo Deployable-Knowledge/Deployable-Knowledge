@@ -5,9 +5,10 @@ import {
 	parseCustomProviderRequest,
 	toApiProviderInfo
 } from '#lib/server/providers/custom-provider-values';
+import { forgetContextWindows } from '#lib/server/providers/model-config';
 import { findProvider } from '#lib/server/providers/registry';
 import { resetEmbeddingProvider } from '#lib/server/rag/embedding-model';
-import { CustomProvidersRepository } from '#lib/server/repositories';
+import { CustomProvidersRepository, ModelConfigsRepository } from '#lib/server/repositories';
 
 import type { RequestHandler } from './$types';
 
@@ -39,6 +40,7 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
 		throw error(404, 'Provider not found');
 	}
 
+	forgetContextWindows(record.id);
 	return Response.json(toApiProviderInfo(record));
 };
 
@@ -49,6 +51,8 @@ export const DELETE: RequestHandler = async ({ params }) => {
 		throw error(404, 'Provider not found');
 	}
 
+	forgetContextWindows(record.id);
+	await ModelConfigsRepository.deleteForProvider(record.id);
 	await resetEmbeddingProvider(record.id);
 	return Response.json(toApiProviderInfo(record));
 };

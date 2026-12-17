@@ -29,6 +29,7 @@ import { db } from '#lib/server/database/database';
 import { promptTemplates } from '#lib/server/database/schema';
 import { createLogger } from '#lib/server/logging';
 import { getActiveProfile } from '#lib/server/profiles/active-profile';
+import { resolveModelConfig } from '#lib/server/providers/model-config';
 import { findProvider } from '#lib/server/providers/registry';
 import type { ProviderChatOptions } from '#lib/server/providers/provider';
 import {
@@ -105,11 +106,13 @@ export const POST: RequestHandler = async ({ params, request }) => {
 		Object.values(RetrievalMode).find((mode) => mode === profile?.retrievalMode) ??
 		DEFAULT_ASSISTANT_CONFIG.retrievalMode;
 
+	const modelConfig = await resolveModelConfig(provider, modelId);
 	const abortController = new AbortController();
 	const options: ProviderChatOptions = {
-		temperature: body.temperature,
-		topK: body.top_k,
-		maxTokens: body.max_tokens,
+		contextTokens: modelConfig.contextTokens,
+		temperature: modelConfig.temperature,
+		topK: modelConfig.topK,
+		maxTokens: modelConfig.maxTokens,
 		reasoningBudget:
 			typeof body.reasoning_budget === 'number'
 				? Math.max(-1, Math.floor(body.reasoning_budget))

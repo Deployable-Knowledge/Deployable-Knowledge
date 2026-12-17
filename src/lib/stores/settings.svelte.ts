@@ -242,9 +242,6 @@ class SettingsStore {
 		this._config = {
 			provider: profile.provider,
 			model: profile.model,
-			maxTokens: profile.maxTokens,
-			temperature: profile.temperature,
-			topK: profile.topK,
 			reasoningBudget: REASONING_PRESETS[reasoningEffortForBudget(profile.reasoningBudget)].budget,
 			retrievalMode: profile.retrievalMode as RetrievalMode,
 			ragTopK: profile.ragTopK,

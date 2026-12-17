@@ -10,8 +10,8 @@ import type { AgentProgressEvent, AgentTraceItem } from '#lib/types';
 import { createReasoningTrace, createToolTrace } from '#lib/utils/agent-trace';
 import {
 	AGENT_MAX_TURNS_MIN,
-	CONTEXT_WINDOW_TOKENS_MAX,
 	DEFAULT_ASSISTANT_CONFIG,
+	DEFAULT_MODEL_SETTINGS,
 	ESTIMATED_CHARACTERS_PER_TOKEN
 } from '#lib/constants';
 import { parseJson, readObject } from '../utils/values';
@@ -260,10 +260,9 @@ const COMPACT_SKIP_UNDER_CHARS = 320;
 
 function transcriptBudgetChars(options: ProviderChatOptions): number {
 	const reservedTokens =
-		(options.maxTokens ?? DEFAULT_ASSISTANT_CONFIG.maxTokens) +
+		(options.maxTokens ?? DEFAULT_MODEL_SETTINGS.maxTokens) +
 		Math.max(0, options.reasoningBudget ?? 0);
-	const budget =
-		(CONTEXT_WINDOW_TOKENS_MAX - reservedTokens) * ESTIMATED_CHARACTERS_PER_TOKEN * 0.6;
+	const budget = (options.contextTokens - reservedTokens) * ESTIMATED_CHARACTERS_PER_TOKEN * 0.6;
 	return Math.max(MIN_COMPACT_BUDGET_CHARS, Math.round(budget));
 }
 

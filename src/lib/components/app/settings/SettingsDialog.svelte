@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Bot from '@lucide/svelte/icons/bot';
 	import Bug from '@lucide/svelte/icons/bug';
-	import Cpu from '@lucide/svelte/icons/cpu';
 	import FileSearch from '@lucide/svelte/icons/file-search';
 	import HardDrive from '@lucide/svelte/icons/hard-drive';
 	import History from '@lucide/svelte/icons/history';
@@ -10,19 +9,18 @@
 	import Palette from '@lucide/svelte/icons/palette';
 	import ScanSearch from '@lucide/svelte/icons/scan-search';
 	import Search from '@lucide/svelte/icons/search';
+	import ScrollText from '@lucide/svelte/icons/scroll-text';
 	import SearchX from '@lucide/svelte/icons/search-x';
-	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import SquareSlash from '@lucide/svelte/icons/square-slash';
 	import Wrench from '@lucide/svelte/icons/wrench';
 	import type { Component } from 'svelte';
 	import SettingsAppearance from './SettingsAppearance.svelte';
 	import SettingsEmbeddingSection from './SettingsEmbeddingSection.svelte';
 	import SettingsFieldGroup from './SettingsFieldGroup.svelte';
-	import SettingsGenerationFields from './SettingsGenerationFields.svelte';
 	import SettingsHistorySection from './SettingsHistorySection.svelte';
 	import SettingsLocalModels from './SettingsLocalModels.svelte';
 	import SettingsLocalRuntimeSection from './SettingsLocalRuntimeSection.svelte';
-	import SettingsModelSelector from './SettingsModelSelector.svelte';
+	import SettingsModelConfigSection from './SettingsModelConfigSection.svelte';
 	import SettingsPersonaField from './SettingsPersonaField.svelte';
 	import SettingsProfileSelector from './SettingsProfileSelector.svelte';
 	import SettingsPromptTemplateSelector from './SettingsPromptTemplateSelector.svelte';
@@ -48,18 +46,13 @@
 		{
 			id: 'agent',
 			label: 'Agent',
-			description: 'Profiles keep model, prompt, generation, and retrieval choices together.',
+			description: 'Profiles keep prompt, retrieval, and conversation choices together.',
 			icon: Bot,
 			keywords: [
 				'profile',
-				'provider',
-				'model',
 				'prompt template',
 				'system prompt',
 				'persona',
-				'temperature',
-				'max output tokens',
-				'sampling top k',
 				'retrieval mode',
 				'semantic',
 				'lexical',
@@ -99,17 +92,28 @@
 		{
 			id: 'models',
 			label: 'Models',
-			description: 'Local models, the llama.cpp runtime, and API providers.',
+			description: "Download or connect models, and set each one's context size and generation.",
 			icon: HardDrive,
 			keywords: [
+				'model settings',
+				'provider',
+				'model',
+				'generation',
+				'temperature',
+				'max output tokens',
+				'sampling top k',
+				'context window',
+				'context size',
+				'context length',
+				'tokens',
+				'per model',
+				'model specific',
 				'local models',
 				'download',
 				'llama.cpp',
 				'ollama',
 				'offline',
 				'gguf',
-				'context window',
-				'context size',
 				'gpu',
 				'compute device',
 				'vulkan',
@@ -318,19 +322,13 @@
 								>
 									<SettingsProfileSelector />
 								</SettingsFieldGroup>
-								<SettingsFieldGroup
-									icon={Cpu}
-									title="Model & prompt"
-									hint="The model that answers and the system prompt it starts from."
-								>
-									<div class="grid items-start gap-4 @2xl:grid-cols-2">
-										<SettingsModelSelector />
-										<SettingsPromptTemplateSelector />
-									</div>
-								</SettingsFieldGroup>
 								<div class="grid items-start gap-6 @2xl:grid-cols-2">
-									<SettingsFieldGroup icon={SlidersHorizontal} title="Generation">
-										<SettingsGenerationFields />
+									<SettingsFieldGroup
+										icon={ScrollText}
+										title="Prompt"
+										hint="The system prompt the model starts from."
+									>
+										<SettingsPromptTemplateSelector />
 									</SettingsFieldGroup>
 									<SettingsFieldGroup
 										icon={FileSearch}
@@ -371,6 +369,11 @@
 							<SettingsLocalModels />
 							<SettingsLocalRuntimeSection />
 							<SettingsProviders />
+							{#if settingsStore.ready}
+								<SettingsModelConfigSection />
+							{:else}
+								<Skeleton class="h-48" />
+							{/if}
 						</div>
 					{:else if activeSection.id === 'embeddings'}
 						<SettingsEmbeddingSection />

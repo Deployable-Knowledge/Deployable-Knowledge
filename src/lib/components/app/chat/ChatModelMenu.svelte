@@ -17,6 +17,7 @@
 		LOCAL_MODELS,
 		REASONING_PRESETS,
 		findLocalModelByFile,
+		modelDisplayName,
 		type ReasoningEffort
 	} from '#lib/constants';
 	import { localModelsStore, settingsDialogStore, settingsStore } from '#lib/stores';
@@ -64,9 +65,7 @@
 	const CurrentIcon = $derived(currentProvider ? providerIcon(currentProvider) : Sparkles);
 	const activeLabel = $derived.by(() => {
 		const { model, provider } = settingsStore.config;
-		if (!model) return 'Select a model';
-		if (provider !== LOCAL_MODEL_PROVIDER_ID) return model;
-		return findLocalModelByFile(model)?.name ?? model;
+		return model ? modelDisplayName(provider, model) : 'Select a model';
 	});
 	const groups = $derived.by(() => {
 		let index = 0;

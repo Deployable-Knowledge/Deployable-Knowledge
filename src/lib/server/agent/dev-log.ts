@@ -141,7 +141,7 @@ function logMessage(message: ProviderChatMessage, position: number): void {
 }
 
 function describeOptions(options: ProviderChatOptions): string {
-	const parts: string[] = [];
+	const parts: string[] = [`context ${options.contextTokens}`];
 	if (options.temperature !== undefined) parts.push(`temp ${options.temperature}`);
 	if (options.topK !== undefined) parts.push(`topK ${options.topK}`);
 	if (options.maxTokens !== undefined) parts.push(`maxTokens ${options.maxTokens}`);

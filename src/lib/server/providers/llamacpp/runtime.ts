@@ -100,6 +100,12 @@ export function resolveLocalModelPath(fileName: string): string {
 	return join(MODELS_DIR, fileName);
 }
 
+export async function readTrainContextSize(modelPath: string): Promise<number | null> {
+	const { readGgufFileInfo } = await loadNlc();
+	const info = await readGgufFileInfo(modelPath, { readTensorInfo: false });
+	return info.architectureMetadata.context_length ?? null;
+}
+
 export const getActiveDownloadFile = (): string | null => state.activeDownload?.fileName ?? null;
 
 export async function createGgufDownloader(
@@ -150,6 +156,14 @@ type Runtime = {
 	thinking: boolean;
 	modelPath: string;
 	gpu: LlamaGpuMode;
+	contextTokens: number;
+};
+
+type ChatSettings = {
+	gpu: LlamaGpuMode;
+	contextTokens: number;
+	thinking: boolean;
+	signal?: AbortSignal;
 };
 
 function withLock<T>(fn: () => Promise<T>): Promise<T> {
@@ -168,12 +182,9 @@ async function disposeRuntimeUnlocked(): Promise<void> {
 	await model.dispose();
 }
 
-async function getChat(
-	modelPath: string,
-	gpu: LlamaGpuMode,
-	thinking: boolean
-): Promise<LlamaChat> {
-	const runtime = await getRuntime(modelPath, gpu, thinking);
+async function getChat(modelPath: string, settings: ChatSettings): Promise<LlamaChat> {
+	const { thinking } = settings;
+	const runtime = await getRuntime(modelPath, settings);
 	if (runtime.thinking !== thinking) {
 		const sequence = runtime.chat.sequence;
 		runtime.chat.dispose();
@@ -200,18 +211,22 @@ async function createChat(
 
 async function getRuntime(
 	modelPath: string,
-	gpu: LlamaGpuMode,
-	thinking: boolean
+	{ gpu, contextTokens, thinking }: ChatSettings
 ): Promise<Runtime> {
-	if (state.runtime?.modelPath === modelPath && state.runtime.gpu === gpu) {
-		return state.runtime;
+	const current = state.runtime;
+	if (
+		current?.modelPath === modelPath &&
+		current.gpu === gpu &&
+		current.contextTokens === contextTokens
+	) {
+		return current;
 	}
 
 	await disposeRuntimeUnlocked();
 
 	const llama = await getLlamaFor(gpu);
 	const model = await llama.loadModel({ modelPath });
-	const context = await model.createContext({ contextSize: 'auto' });
+	const context = await model.createContext({ contextSize: { max: contextTokens } });
 	log.info('Chat model loaded', {
 		backend: llama.gpu || 'cpu',
 		contextTokens: context.contextSize,
@@ -220,20 +235,21 @@ async function getRuntime(
 	});
 	const chat = await createChat(model, context.getSequence(), thinking);
 
-	state.runtime = { model, context, chat, thinking, modelPath, gpu };
+	state.runtime = { model, context, chat, thinking, modelPath, gpu, contextTokens };
 
 	return state.runtime;
 }
 
 export function withChat<T>(
 	modelPath: string,
-	{ gpu, thinking, signal }: { gpu: LlamaGpuMode; thinking: boolean; signal?: AbortSignal },
+	settings: ChatSettings,
 	run: (chat: LlamaChat) => Promise<T>
 ): Promise<T> {
+	const { signal } = settings;
 	return withLock(async () => {
 		signal?.throwIfAborted();
 		try {
-			return await run(await getChat(modelPath, gpu, thinking));
+			return await run(await getChat(modelPath, settings));
 		} catch (error) {
 			if (!signal?.aborted) await resetRuntimeUnlocked();
 			throw error;

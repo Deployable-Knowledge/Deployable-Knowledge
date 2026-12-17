@@ -36,7 +36,7 @@
 	<SettingsFieldGroup
 		icon={Cpu}
 		title="Local runtime"
-		hint="Compute device for models that run in-app. The context window is fitted automatically to available memory, up to the model maximum."
+		hint="Compute device for models that run in-app. The context window is fitted to available memory, up to the context size set for the model in Model settings below."
 	>
 		<div class="grid items-start gap-4 @2xl:grid-cols-2">
 			<div class="grid gap-2">

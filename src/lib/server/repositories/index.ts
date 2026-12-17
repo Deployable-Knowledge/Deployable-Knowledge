@@ -1,6 +1,7 @@
 export { ChunksRepository } from './chunks.repository';
 export { CustomProvidersRepository } from './custom-providers.repository';
 export { DocumentsRepository } from './documents.repository';
+export { ModelConfigsRepository } from './model-configs.repository';
 export { NotebooksRepository } from './notebooks.repository';
 export { ProfilesRepository } from './profiles.repository';
 export { SessionsRepository } from './sessions.repository';

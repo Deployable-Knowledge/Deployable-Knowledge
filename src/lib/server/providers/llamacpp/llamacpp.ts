@@ -13,7 +13,12 @@ import {
 	type ProviderToolDefinition
 } from '../provider';
 import { Collector } from '../stream';
-import { listLocalModelFiles, resolveLocalModelPath, withChat } from './runtime';
+import {
+	listLocalModelFiles,
+	readTrainContextSize,
+	resolveLocalModelPath,
+	withChat
+} from './runtime';
 
 export class LlamaCpp extends Provider {
 	override id = 'llamacpp';
@@ -40,7 +45,12 @@ export class LlamaCpp extends Provider {
 
 		const { functionCalls = [] } = await withChat(
 			modelPath,
-			{ gpu: options.gpuMode ?? 'auto', thinking: thoughtTokens !== 0, signal: options.signal },
+			{
+				gpu: options.gpuMode ?? 'auto',
+				contextTokens: options.contextTokens,
+				thinking: thoughtTokens !== 0,
+				signal: options.signal
+			},
 			(chat) =>
 				chat.generateResponse(toChatHistory(messages), {
 					functions,
@@ -75,7 +85,12 @@ export class LlamaCpp extends Provider {
 	): Promise<unknown> {
 		return withChat(
 			downloadedModelPath(model),
-			{ gpu: options.gpuMode ?? 'auto', thinking: false, signal: options.signal },
+			{
+				gpu: options.gpuMode ?? 'auto',
+				contextTokens: options.contextTokens,
+				thinking: false,
+				signal: options.signal
+			},
 			async (chat) => {
 				const grammar = await chat.model.llama.createGrammarForJsonSchema<GbnfJsonSchema>(
 					tool.function.parameters as GbnfJsonSchema
@@ -94,6 +109,10 @@ export class LlamaCpp extends Provider {
 
 	override async models(): Promise<string[]> {
 		return listLocalModelFiles();
+	}
+
+	override contextWindow(model: string): Promise<number | null> {
+		return readTrainContextSize(downloadedModelPath(model));
 	}
 }
 

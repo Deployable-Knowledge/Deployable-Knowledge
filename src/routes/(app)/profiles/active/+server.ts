@@ -23,9 +23,6 @@ export const PATCH: RequestHandler = async ({ request }) => {
 		.set({
 			provider: body.provider,
 			model: body.model,
-			maxTokens: body.maxTokens,
-			temperature: body.temperature,
-			topK: body.topK,
 			reasoningBudget: body.reasoningBudget,
 			retrievalMode: body.retrievalMode,
 			ragTopK: body.ragTopK,

@@ -1,5 +1,14 @@
 import type { CustomProviderRecord } from '#lib/server/database/schema';
-import { bearerHeaders, generateToolCallId, listModels, remoteError, send } from './endpoint';
+import { readObject } from '#lib/server/utils/values';
+import {
+	bearerHeaders,
+	findModel,
+	generateToolCallId,
+	listModels,
+	remoteError,
+	send,
+	tokenCount
+} from './endpoint';
 import {
 	Provider,
 	requestedEffort,
@@ -27,6 +36,13 @@ type ChunkToolCall = {
 	id?: string | null;
 	function?: { name?: string | null; arguments?: string | null } | null;
 };
+
+const CONTEXT_LENGTH_FIELDS = [
+	'context_length',
+	'context_window',
+	'max_context_length',
+	'max_model_len'
+] as const;
 
 export class ChatCompletions extends Provider {
 	override id: string;
@@ -82,6 +98,19 @@ export class ChatCompletions extends Provider {
 
 	override models(): Promise<string[]> {
 		return listModels(`${this.#url}/models`, this.#headers);
+	}
+
+	override async contextWindow(model: string): Promise<number | null> {
+		const entry = await findModel(`${this.#url}/models`, this.#headers, model);
+		if (!entry) return null;
+
+		const meta = readObject(entry.meta);
+		const reported = [
+			meta.n_ctx,
+			meta.n_ctx_train,
+			...CONTEXT_LENGTH_FIELDS.map((key) => entry[key])
+		];
+		return reported.map(tokenCount).find((tokens) => tokens !== null) ?? null;
 	}
 }
 

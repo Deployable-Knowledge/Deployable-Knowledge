@@ -3,6 +3,7 @@ import { parseJson } from '#lib/server/utils/values';
 import type { LlamaGpuMode } from '#lib/types';
 
 export type ProviderChatOptions = {
+	contextTokens: number;
 	temperature?: number;
 	topK?: number;
 	maxTokens?: number;
@@ -14,7 +15,7 @@ export type ProviderChatOptions = {
 
 export type ProviderToolCallOptions = Pick<
 	ProviderChatOptions,
-	'temperature' | 'topK' | 'maxTokens' | 'gpuMode' | 'signal'
+	'contextTokens' | 'temperature' | 'topK' | 'maxTokens' | 'gpuMode' | 'signal'
 >;
 
 export type ProviderToolDefinition = {
@@ -86,6 +87,8 @@ export abstract class Provider {
 	}
 
 	abstract models(): Promise<string[]>;
+
+	abstract contextWindow(model: string): Promise<number | null>;
 }
 
 export function requestedEffort(options: ProviderChatOptions): ProviderEffort | undefined {

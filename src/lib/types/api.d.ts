@@ -20,9 +20,6 @@ export type LlamaGpuMode = 'auto' | 'cpu' | 'vulkan';
 export interface AssistantConfig {
 	provider: string;
 	model: string;
-	maxTokens: number;
-	temperature: number;
-	topK: number;
 	reasoningBudget: number;
 	retrievalMode: RetrievalMode;
 	ragTopK: number;
@@ -348,6 +345,23 @@ export interface ApiProviderInfo {
 	custom: ApiCustomProviderSettings | null;
 }
 
+export interface ModelSettings {
+	contextTokens: number;
+	maxTokens: number;
+	temperature: number;
+	topK: number;
+}
+
+export interface ApiModelConfigRequest extends ModelSettings {
+	providerId: string;
+	model: string;
+}
+
+export interface ApiModelConfig extends ApiModelConfigRequest {
+	maxContextTokens: number;
+	maxDetected: boolean;
+}
+
 export interface ApiCustomProviderSettings {
 	type: CustomProviderType;
 	baseUrl: string;
@@ -461,9 +475,6 @@ interface ApiChatMessageBase {
 	message: string;
 	model_id: string;
 	provider_id: string;
-	max_tokens: number;
-	temperature: number;
-	top_k: number;
 	reasoning_budget?: number;
 	agent_max_turns: number;
 	history_turns: number;

@@ -2,6 +2,7 @@ export { chatStore } from './chat.svelte';
 export { documentsStore } from './documents.svelte';
 export { embeddingStore } from './embedding.svelte';
 export { localModelsStore } from './local-models.svelte';
+export { modelConfigStore } from './model-config.svelte';
 export { notebooksStore } from './notebooks.svelte';
 export { sessionsStore } from './sessions.svelte';
 export { settingsDialogStore } from './settings-dialog.svelte';

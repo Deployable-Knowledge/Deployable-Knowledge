@@ -9,6 +9,7 @@ export { ChatPreferencesService } from './chat-preferences.service';
 export { DocumentsService } from './documents.service';
 export { EmbeddingService } from './embedding.service';
 export { LocalModelsService } from './local-models.service';
+export { ModelConfigsService } from './model-configs.service';
 export { NotebooksService } from './notebooks.service';
 export { ProfilesService } from './profiles.service';
 export { PromptTemplatesService } from './prompt-templates.service';

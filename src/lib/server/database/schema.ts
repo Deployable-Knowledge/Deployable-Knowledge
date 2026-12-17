@@ -14,6 +14,7 @@ import {
 	CUSTOM_PROVIDER_TYPES,
 	DEFAULT_ASSISTANT_CONFIG,
 	DEFAULT_EMBEDDING_SETTINGS,
+	DEFAULT_MODEL_SETTINGS,
 	DEFAULT_THEME,
 	EMBEDDING_DEVICES,
 	LAYOUT_NAME_MAX_LENGTH,
@@ -187,6 +188,20 @@ export const customProviders = sqliteTable('custom_providers', {
 	updatedAt: integer('updated_at', { mode: 'timestamp' })
 });
 
+export const modelConfigs = sqliteTable(
+	'model_configs',
+	{
+		providerId: text('provider_id').notNull(),
+		model: text('model').notNull(),
+		contextTokens: integer('context_tokens').notNull(),
+		maxTokens: integer('max_tokens').notNull().default(DEFAULT_MODEL_SETTINGS.maxTokens),
+		temperature: real().notNull().default(DEFAULT_MODEL_SETTINGS.temperature),
+		topK: integer('top_k').notNull().default(DEFAULT_MODEL_SETTINGS.topK),
+		updatedAt: integer('updated_at', { mode: 'timestamp' })
+	},
+	(table) => [primaryKey({ columns: [table.providerId, table.model] })]
+);
+
 export const profiles = sqliteTable(
 	'profiles',
 	{
@@ -194,9 +209,6 @@ export const profiles = sqliteTable(
 		name: text('name', { length: 255 }).notNull(),
 		provider: text({ length: 128 }).notNull().default(DEFAULT_ASSISTANT_CONFIG.provider),
 		model: text({ length: 128 }).notNull().default(DEFAULT_ASSISTANT_CONFIG.model),
-		maxTokens: integer('max_tokens').notNull().default(DEFAULT_ASSISTANT_CONFIG.maxTokens),
-		temperature: real().notNull().default(DEFAULT_ASSISTANT_CONFIG.temperature),
-		topK: integer('top_k').notNull().default(DEFAULT_ASSISTANT_CONFIG.topK),
 		reasoningBudget: integer('reasoning_budget')
 			.notNull()
 			.default(DEFAULT_ASSISTANT_CONFIG.reasoningBudget),
@@ -380,6 +392,8 @@ export type NewSkill = typeof skills.$inferInsert;
 export type CustomProviderRecord = typeof customProviders.$inferSelect;
 export type NewCustomProviderRecord = typeof customProviders.$inferInsert;
 
+export type ModelConfigRecord = typeof modelConfigs.$inferSelect;
+
 export type Document = typeof documents.$inferSelect;
 export type NewDocument = typeof documents.$inferInsert;
 
@@ -407,9 +421,6 @@ export type AssistantProfileValues = Pick<
 	AssistantProfile,
 	| 'provider'
 	| 'model'
-	| 'maxTokens'
-	| 'temperature'
-	| 'topK'
 	| 'reasoningBudget'
 	| 'retrievalMode'
 	| 'ragTopK'

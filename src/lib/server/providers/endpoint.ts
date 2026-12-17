@@ -11,8 +11,10 @@ const OVERFLOW_MARKERS = [
 	'too many tokens'
 ];
 
+type ModelEntry = { id: string } & Record<string, unknown>;
+
 type ModelList = {
-	data: { id: string }[];
+	data: ModelEntry[];
 };
 
 export function overflowError(): Error {
@@ -49,14 +51,31 @@ export async function send(url: string, init: RequestInit): Promise<Response> {
 		: new Error(`The model API returned ${response.status}: ${body}`);
 }
 
-export async function listModels(url: string, headers: Record<string, string>): Promise<string[]> {
+async function fetchModels(url: string, headers: Record<string, string>): Promise<ModelEntry[]> {
 	const response = await send(url, {
 		headers,
 		signal: AbortSignal.timeout(MODEL_LIST_TIMEOUT_MS)
 	});
 	const { data } = (await response.json()) as ModelList;
+	return data;
+}
 
-	return data.map((model) => model.id).sort((left, right) => left.localeCompare(right));
+export async function listModels(url: string, headers: Record<string, string>): Promise<string[]> {
+	const models = await fetchModels(url, headers);
+	return models.map((model) => model.id).sort((left, right) => left.localeCompare(right));
+}
+
+export async function findModel(
+	url: string,
+	headers: Record<string, string>,
+	id: string
+): Promise<ModelEntry | null> {
+	const models = await fetchModels(url, headers);
+	return models.find((model) => model.id === id) ?? null;
+}
+
+export function tokenCount(value: unknown): number | null {
+	return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null;
 }
 
 export function bearerHeaders(key: string): Record<string, string> {

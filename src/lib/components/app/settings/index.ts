@@ -7,7 +7,8 @@ export { default as SettingsHistorySection } from './SettingsHistorySection.svel
 export { default as SettingsLocalModels } from './SettingsLocalModels.svelte';
 export { default as SettingsLocalRuntimeSection } from './SettingsLocalRuntimeSection.svelte';
 export { default as SettingsModelCard } from './SettingsModelCard.svelte';
-export { default as SettingsModelSelector } from './SettingsModelSelector.svelte';
+export { default as SettingsModelConfigSection } from './SettingsModelConfigSection.svelte';
+export { default as SettingsModelSelect } from './SettingsModelSelect.svelte';
 export { default as SettingsPersonaField } from './SettingsPersonaField.svelte';
 export { default as SettingsProfileSelector } from './SettingsProfileSelector.svelte';
 export { default as SettingsPromptTemplateSelector } from './SettingsPromptTemplateSelector.svelte';
